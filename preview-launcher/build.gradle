@@ -1,0 +1,14 @@
+plugins { id 'application' }
+repositories { mavenCentral() }
+dependencies { implementation 'com.google.code.gson:gson:2.10.1' }
+application { mainClass = 'org.wodichka.worldgen_editor.launcher.PreviewRouter' }
+tasks.withType(JavaCompile).configureEach { options.release = 17 }
+tasks.register('prepareLauncher') {
+    dependsOn classes
+    doLast {
+        def output=layout.buildDirectory.dir('runtime').get().asFile; output.mkdirs()
+        def cp=sourceSets.main.runtimeClasspath.files.collect { it.absolutePath.replace('\\','/') }.join(File.pathSeparator)
+        new File(output,'java.args').text='-Xmx96m\n-cp\n"'+cp+'"\n'+application.mainClass.get()+'\n'
+        new File(output,'java.path').text=System.getProperty('java.home')
+    }
+}

@@ -69,3 +69,12 @@ def neoForgeBiomeTags = tasks.register('prepareNeoForgeBiomeTags', Copy) {
 sourceSets.main.resources.srcDir layout.buildDirectory.dir('generated/neoforge-tags')
 tasks.named('processResources').configure { dependsOn neoForgeBiomeTags }
 tasks.named('sourcesJar').configure { dependsOn neoForgeBiomeTags }
+
+tasks.register('exportPreviewMetadata',JavaExec) {
+    dependsOn classes, ':common:classes'
+    classpath = sourceSets.main.runtimeClasspath + project(':common').sourceSets.main.output
+    mainClass = 'org.wodichka.worldgen_editor.preview.PreviewMetadata'
+    maxHeapSize = '512m'
+    args layout.buildDirectory.file('runtime/metadata.json').get().asFile.absolutePath, rootProject.minecraft_version, rootProject.enabled_platforms
+}
+tasks.named('preparePreview').configure { dependsOn 'exportPreviewMetadata' }

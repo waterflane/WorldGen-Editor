@@ -13,3 +13,5 @@ include 'common'
 include 'neoforge'
 
 include 'preview-engine'
+
+include 'preview-launcher'

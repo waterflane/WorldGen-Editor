@@ -37,7 +37,7 @@ public final class ProfileManager implements AutoCloseable {
     private volatile JFileChooser activePicker;
     private volatile Process child;private String activeId,activeSnapshot;private JsonObject activeCatalog;private int childPort;private volatile Process preparation;
     public ProfileManager(Path site)throws IOException {
-        this.site=site;root=site.resolveSibling("WorldGen Editor").toAbsolutePath().normalize();
+        this.site=site;root=Path.of(System.getProperty("wge.preview.modRoot",site.resolveSibling("WorldGen Editor").toString())).toAbsolutePath().normalize();
         storage=root.resolve("build/preview-profiles");Files.createDirectories(storage);
     }
     public void register(HttpServer server){
