@@ -58,3 +58,25 @@ remapJar {
 
 
 jar { manifest { attributes("MixinConfigs": "worldgen_editor.mixins.json") } }
+
+sourceSets {
+    releaseVerification {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += output + sourceSets.main.runtimeClasspath
+    }
+}
+tasks.named('compileReleaseVerificationJava').configure { dependsOn classes }
+def verificationJar=tasks.register('releaseVerificationJar',Jar) {
+    dependsOn releaseVerificationClasses
+    from sourceSets.releaseVerification.output
+    archiveClassifier='verification-named'
+}
+tasks.register('remapReleaseVerificationJar',net.fabricmc.loom.task.RemapJarTask) {
+    dependsOn verificationJar
+    inputFile=verificationJar.flatMap { it.archiveFile }
+    sourceNamespace='named'
+    targetNamespace=tasks.named('remapJar').flatMap { it.targetNamespace }
+    classpath.from(sourceSets.releaseVerification.compileClasspath)
+    addNestedDependencies=false
+    archiveClassifier='verification'
+}

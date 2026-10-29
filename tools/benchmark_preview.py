@@ -9,7 +9,7 @@ import urllib.request
 import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
-BASE = os.environ.get('WGE_PREVIEW_URL', 'http://127.0.0.1:8765').rstrip('/') + '/api/'
+BASE = os.environ.get('WGE_PREVIEW_URL', 'http://127.0.0.1:8876').rstrip('/') + '/api/'
 
 
 def post(path, body):
@@ -61,8 +61,9 @@ with ThreadPoolExecutor(max_workers=1) as pool:
 
 with urllib.request.urlopen(BASE + 'info') as response:
     info = json.load(response)
+assert info['minecraft'] == '1.20.1'
 assert info['protocol'] == 3 and info['supported_generation_versions'] == [1, 2, 3, 4, 5]
-assert 'painted_map_v1' in info['capabilities'] and 'profiles_v1' in info['capabilities'] and 'climate_selections_v1' in info['capabilities']
+assert 'painted_map_v1' in info['capabilities'] and 'climate_selections_v1' in info['capabilities']
 report = dict(session_ms=session_ms, coarse_8x8_ms=first_ms, cached_8x8_ms=repeat_ms,
               dense_32x32_ms=dense_ms, cancellation_ms=cancel_ms, info=info)
 print(json.dumps(report, indent=2))

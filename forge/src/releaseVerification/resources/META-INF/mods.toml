@@ -1,0 +1,13 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="CC-BY-NC-SA-4.0"
+[[mods]]
+modId="wge_release_verification"
+version="0.4.0"
+displayName="WGE isolated release verification"
+[[dependencies.wge_release_verification]]
+modId="worldgen_editor"
+mandatory=true
+versionRange="[0.4.0]"
+ordering="AFTER"
+side="SERVER"
