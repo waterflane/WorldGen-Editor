@@ -28,7 +28,7 @@ public abstract class MinecraftWorldLoadMixin {
         if(level==null||!(level.generator() instanceof NoiseBasedChunkGenerator generator)||!(generator.getBiomeSource() instanceof IslandBiomeSource source))return;
         ci.cancel();
         var minecraft=(Minecraft)(Object)this;
-        var progress=new GenericDirtMessageScreen(Component.literal("Validating WGE mapвЂ¦"));minecraft.setScreen(progress);
+        var progress=new GenericDirtMessageScreen(Component.literal("Validating WGE map…"));minecraft.setScreen(progress);
         CompletableFuture.runAsync(()->{
             try{
                 var snapshot=WorldSnapshotStore.loadOrCreate(storage.getLevelPath(LevelResource.ROOT).resolve("worldgen_editor/worldgen_editor.json"),
