@@ -10,7 +10,7 @@ final class ClimateSelectionTest {
     static void nativeIsolation()throws Exception {
         var access=PreviewWorld.bootstrap();var json=JsonParser.parseString("{\"enabled\":true,\"entries\":[{\"x\":0,\"z\":0,\"radius\":500}]}");
         var vanilla=new PreviewWorld(json,2,5);var delegate=((IslandBiomeSource)vanilla.generator().getBiomeSource()).delegate();
-        var settings=access.registryOrThrow(net.minecraft.core.registries.Registries.NOISE_SETTINGS).get(net.minecraft.resources.ResourceLocation.withDefaultNamespace("overworld"));
+        var settings=access.registryOrThrow(net.minecraft.core.registries.Registries.NOISE_SETTINGS).get(new net.minecraft.resources.ResourceLocation("overworld"));
         var first=new PreviewWorld(json,2,5,access,delegate,settings,null);var second=new PreviewWorld(json,3,5,access,delegate,settings,null);
         var method=MultiNoiseBiomeSource.class.getDeclaredMethod("parameters");method.setAccessible(true);
         Object original=method.invoke(delegate),a=method.invoke(((IslandBiomeSource)first.generator().getBiomeSource()).delegate()),b=method.invoke(((IslandBiomeSource)second.generator().getBiomeSource()).delegate());
@@ -23,6 +23,9 @@ final class ClimateSelectionTest {
     }
     static void run(Registry<Biome> biomes)throws Exception {
         var json=JsonParser.parseString("{\"enabled\":true,\"generation_version\":5,\"temperature\":\"minecraft:mushroom\",\"entries\":[{\"x\":0,\"z\":0,\"radius\":500}]}").getAsJsonObject();
+        var catalog=new BiomeClimateCatalog(biomes);
+        for(var cave:java.util.List.of(Biomes.LUSH_CAVES,Biomes.DRIPSTONE_CAVES,Biomes.DEEP_DARK))
+            GenerationContextTest.check(!catalog.candidates(IslandTemperature.NATURAL).contains(biomes.getHolderOrThrow(cave)),"Forge cave tags leaked an underground biome into surface candidates");
         var config=PresetDocument.parse(json).config();
         GenerationContextTest.check(config.equals(IslandConfigLoader.parse(IslandConfigLoader.toJson(config))),"Climate settings roundtrip");
         var ctx=new GenerationContext(2,config,5,biomes);var rules=ctx.biomeRules();var source=ctx.mask().sampleInfo(0,0).landSource();

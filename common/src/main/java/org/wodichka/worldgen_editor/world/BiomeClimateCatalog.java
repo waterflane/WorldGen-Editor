@@ -24,7 +24,8 @@ public final class BiomeClimateCatalog {
         return tagged(b,"minecraft:is_overworld")&&eligible(b);
     }
     private static boolean eligible(Holder<Biome> b){
-        return !tagged(b,"minecraft:is_nether")&&!tagged(b,"minecraft:is_end")&&!tagged(b,"minecraft:is_ocean") && !tagged(b,"c:is_ocean") && !tagged(b,"c:is_river")
+        return !Set.of("minecraft:lush_caves","minecraft:dripstone_caves","minecraft:deep_dark").contains(id(b))
+                && !tagged(b,"forge:is_underground") && !tagged(b,"minecraft:is_nether")&&!tagged(b,"minecraft:is_end")&&!tagged(b,"minecraft:is_ocean") && !tagged(b,"c:is_ocean") && !tagged(b,"c:is_river")
                 && !tagged(b,"minecraft:is_river") && !tagged(b,"minecraft:is_beach") && !tagged(b,"c:is_beach")
                 && !tagged(b,"c:is_underground") && !tagged(b,"c:is_cave") && !tagged(b,"terralith:caves");
     }
