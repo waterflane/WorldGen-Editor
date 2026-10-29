@@ -310,7 +310,8 @@ public final class IslandBiomeRules {
         var candidates=source.possibleBiomes();
         if(generationVersion<5)return;
         delegateCandidates=java.util.Set.copyOf(candidates);catalog=new BiomeClimateCatalog(biomeRegistry,delegateCandidates);climateCandidates.clear();nativeChoices.clear();
-        if(source instanceof net.minecraft.world.level.biome.MultiNoiseBiomeSource)try{
+        if(source instanceof ClimateParameters access)nativeClimate=access.wge$parameters();
+        else if(source instanceof net.minecraft.world.level.biome.MultiNoiseBiomeSource)try{
             var method=net.minecraft.world.level.biome.MultiNoiseBiomeSource.class.getDeclaredMethod("parameters");method.setAccessible(true);
             nativeClimate=(net.minecraft.world.level.biome.Climate.ParameterList<Holder<Biome>>)method.invoke(source);
         }catch(ReflectiveOperationException error){throw new IllegalStateException("Unsupported Minecraft climate parameter source",error);}
@@ -435,12 +436,12 @@ public final class IslandBiomeRules {
 
         for (String selector : source.excludedBiomes()) {
             if (selector.startsWith("#")) {
-                TagKey<Biome> tag = TagKey.create(Registries.BIOME, ResourceLocation.parse(selector.substring(1)));
+                TagKey<Biome> tag = TagKey.create(Registries.BIOME, new ResourceLocation(selector.substring(1)));
                 if (biome.is(tag)) {
                     return true;
                 }
             } else {
-                ResourceKey<Biome> key = ResourceKey.create(Registries.BIOME, ResourceLocation.parse(selector));
+                ResourceKey<Biome> key = ResourceKey.create(Registries.BIOME, new ResourceLocation(selector));
                 if (biome.is(key)) {
                     return true;
                 }
@@ -503,7 +504,7 @@ public final class IslandBiomeRules {
         String configured = config.outerOcean();
         Holder<Biome> resolved = null;
         try {
-            ResourceKey<Biome> key = ResourceKey.create(Registries.BIOME, ResourceLocation.parse(configured));
+            ResourceKey<Biome> key = ResourceKey.create(Registries.BIOME, new ResourceLocation(configured));
             resolved = registry.getHolder(key).orElse(null);
         } catch (IllegalArgumentException exception) {
             LOGGER.warn("Invalid outer_ocean '{}'; using minecraft:deep_ocean", configured);
@@ -594,7 +595,7 @@ public final class IslandBiomeRules {
     }
 
     private TagKey<Biome> tag(String id) {
-        return TagKey.create(Registries.BIOME, ResourceLocation.parse(id));
+        return TagKey.create(Registries.BIOME, new ResourceLocation(id));
     }
 
     @SafeVarargs

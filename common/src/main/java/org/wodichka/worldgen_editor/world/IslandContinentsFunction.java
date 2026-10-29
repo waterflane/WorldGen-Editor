@@ -10,7 +10,7 @@ import net.minecraft.world.level.levelgen.DensityFunction;
 import org.wodichka.worldgen_editor.Worldgen_editor;
 
 public final class IslandContinentsFunction implements DensityFunction {
-    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(Worldgen_editor.MOD_ID, "island_continents");
+    public static final ResourceLocation ID = new ResourceLocation(Worldgen_editor.MOD_ID, "island_continents");
     public static final MapCodec<IslandContinentsFunction> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             DensityFunction.HOLDER_HELPER_CODEC.fieldOf("argument").forGetter(IslandContinentsFunction::delegate)
     ).apply(instance, IslandContinentsFunction::new));
@@ -41,7 +41,7 @@ public final class IslandContinentsFunction implements DensityFunction {
         }
 
         registered = true;
-        Registry.register(BuiltInRegistries.DENSITY_FUNCTION_TYPE, ID, MAP_CODEC);
+        Registry.register(BuiltInRegistries.DENSITY_FUNCTION_TYPE, ID, MAP_CODEC.codec());
     }
 
     @Override

@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "package": "org.wodichka.worldgen_editor.forge.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "NoiseGeneratorMixin",
+    "MultiNoiseClimateAccessor"
+  ],
+  "client": [
+    "WorldCreationUiStateMixin",
+    "WorldTypeEntryMixin",
+    "MinecraftWorldLoadMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

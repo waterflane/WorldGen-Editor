@@ -19,7 +19,7 @@ public final class BiomeClimateCatalog {
         surfaceSet=Set.copyOf(surface);
     }
     public static String id(Holder<Biome> biome){return biome.unwrapKey().orElseThrow().location().toString();}
-    public static boolean tagged(Holder<Biome> biome,String id){return biome.is(TagKey.create(Registries.BIOME,ResourceLocation.parse(id)));}
+    public static boolean tagged(Holder<Biome> biome,String id){return biome.is(TagKey.create(Registries.BIOME,new ResourceLocation(id)));}
     public static boolean surface(Holder<Biome> b){
         return tagged(b,"minecraft:is_overworld")&&eligible(b);
     }

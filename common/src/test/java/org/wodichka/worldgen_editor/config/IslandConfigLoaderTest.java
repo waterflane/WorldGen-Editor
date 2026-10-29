@@ -148,7 +148,7 @@ public final class IslandConfigLoaderTest {
                   ]
                 }"""));
 
-        IslandEntry entry = config.entries().getFirst();
+        IslandEntry entry = config.entries().get(0);
         assertTrue(config.enabled(), "top-level enabled should parse");
         assertTrue(IslandConfig.DEFAULT_OUTER_OCEAN.equals(config.outerOcean()), "outer_ocean should default to deep ocean");
         assertTrue(entry.centerX() == 100.0D, "simple x should parse");
@@ -299,7 +299,7 @@ public final class IslandConfigLoaderTest {
                   ]
                 }"""));
 
-        assertTrue(config.entries().getFirst().excludedBiomes().size() == 2, "exclude_biomes should parse ids and tags");
+        assertTrue(config.entries().get(0).excludedBiomes().size() == 2, "exclude_biomes should parse ids and tags");
     }
 
     private static void parsesTemperatureAndBiomePatchSize() throws Exception {
@@ -322,8 +322,8 @@ public final class IslandConfigLoaderTest {
                   ]
                 }"""));
 
-        assertTrue(config.entries().getFirst().temperature() == IslandTemperature.WARM, "temperature should parse");
-        assertTrue(config.entries().getFirst().biomePatchSize() == 1024, "biome_patch_size should parse");
+        assertTrue(config.entries().get(0).temperature() == IslandTemperature.WARM, "temperature should parse");
+        assertTrue(config.entries().get(0).biomePatchSize() == 1024, "biome_patch_size should parse");
         assertTrue(config.entries().get(1).temperature() == IslandTemperature.COLD, "climate alias should parse");
     }
 

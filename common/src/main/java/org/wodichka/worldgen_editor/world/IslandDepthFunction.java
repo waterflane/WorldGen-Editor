@@ -9,7 +9,7 @@ import java.util.*;
 
 /** Adjusts only the pre-cave depth subtree; never fills or clips final-density columns. */
 public final class IslandDepthFunction implements DensityFunction {
-    public static final ResourceLocation ID=ResourceLocation.fromNamespaceAndPath("worldgen_editor","island_depth");
+    public static final ResourceLocation ID=new ResourceLocation("worldgen_editor","island_depth");
     public static final MapCodec<IslandDepthFunction> MAP_CODEC=RecordCodecBuilder.mapCodec(i->i.group(
         DensityFunction.HOLDER_HELPER_CODEC.fieldOf("argument").forGetter(f->f.delegate),
         DensityFunction.HOLDER_HELPER_CODEC.fieldOf("ridges").forGetter(f->f.ridges),

@@ -19,9 +19,9 @@ import org.wodichka.worldgen_editor.Worldgen_editor;
 import java.util.stream.Stream;
 
 public final class IslandBiomeSource extends BiomeSource {
-    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(Worldgen_editor.MOD_ID, "island_biome_source");
+    public static final ResourceLocation ID = new ResourceLocation(Worldgen_editor.MOD_ID, "island_biome_source");
     public static final String DEFAULT_PRESET = "default";
-    public static final MapCodec<IslandBiomeSource> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+    public static final Codec<IslandBiomeSource> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             BiomeSource.CODEC.fieldOf("delegate").forGetter(source -> source.delegate),
             Codec.STRING.optionalFieldOf("preset", DEFAULT_PRESET).forGetter(source -> source.presetName),
             Codec.intRange(1, 5).optionalFieldOf("generation_version", 1).forGetter(source -> source.generationVersion),
@@ -94,7 +94,7 @@ public final class IslandBiomeSource extends BiomeSource {
     }
 
     @Override
-    protected MapCodec<? extends BiomeSource> codec() {
+    protected Codec<? extends BiomeSource> codec() {
         return CODEC;
     }
 

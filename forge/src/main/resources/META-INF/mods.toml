@@ -1,0 +1,29 @@
+modLoader = "javafml"
+loaderVersion = "[47,)"
+#issueTrackerURL = ""
+license = "CC-BY-NC-SA-4.0"
+
+[[mods]]
+modId = "worldgen_editor"
+version = "${version}"
+displayName = "WorldGen Editor"
+authors = "waterflane"
+description = '''
+JSON-driven Overworld island generation for modded Minecraft.
+'''
+logoFile = "worldgen_editor_icon.png"
+
+[[dependencies.worldgen_editor]]
+modId = "forge"
+mandatory = true
+versionRange = "[47.4.20,48)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.worldgen_editor]]
+modId = "minecraft"
+mandatory = true
+versionRange = "[1.20.1]"
+ordering = "NONE"
+side = "BOTH"
+
