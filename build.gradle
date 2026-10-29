@@ -78,7 +78,7 @@ tasks.register('releaseJars', Copy) {
     dependsOn ':forge:build', ':common:check', ':preview-engine:check'
 
     into layout.projectDirectory.dir('release')
-    from(project(':forge').layout.buildDirectory.file("libs/${archives_name}-forge-1.20.1-${mod_version}.jar"))
+    from(project(':forge').layout.buildDirectory.file("libs/${archives_name}-forge-${mod_version}.jar")) { rename { "${archives_name}-forge-1.20.1-${mod_version}.jar" } }
 }
 
 tasks.named('check') {
