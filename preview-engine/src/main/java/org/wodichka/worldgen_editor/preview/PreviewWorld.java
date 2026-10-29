@@ -48,21 +48,21 @@ public final class PreviewWorld {
             frozen.setBoolean(BuiltInRegistries.BIOME_SOURCE, false);
             frozen.setBoolean(BuiltInRegistries.DENSITY_FUNCTION_TYPE, false);
             IslandBiomeSource.register(); IslandContinentsFunction.register(); IslandDensityFunction.register();
-            Registry.register(BuiltInRegistries.DENSITY_FUNCTION_TYPE,IslandCoastFunction.ID,IslandCoastFunction.MAP_CODEC);
-            Registry.register(BuiltInRegistries.DENSITY_FUNCTION_TYPE,IslandDepthFunction.ID,IslandDepthFunction.MAP_CODEC);
+            Registry.register(BuiltInRegistries.DENSITY_FUNCTION_TYPE,IslandCoastFunction.ID,IslandCoastFunction.MAP_CODEC.codec());
+            Registry.register(BuiltInRegistries.DENSITY_FUNCTION_TYPE,IslandDepthFunction.ID,IslandDepthFunction.MAP_CODEC.codec());
             BuiltInRegistries.BIOME_SOURCE.freeze(); BuiltInRegistries.DENSITY_FUNCTION_TYPE.freeze();
         } catch (ReflectiveOperationException failure) {
-            throw new IllegalStateException("Unsupported Minecraft runtime; expected 1.21.1", failure);
+            throw new IllegalStateException("Unsupported Minecraft runtime; expected 1.20.1", failure);
         }
         var pack = new VanillaPackResourcesBuilder().pushJarResources()
                 .pushClasspathResources(PackType.SERVER_DATA, PreviewWorld.class)
                 .exposeNamespace("minecraft", "worldgen_editor", "c", "neoforge", "forge")
-                .build(new PackLocationInfo("wge-preview", Component.literal("WGE preview"), PackSource.BUILT_IN, Optional.empty()));
+                .build();
         try (var resources = new MultiPackResourceManager(PackType.SERVER_DATA, List.of(pack))) {
             registries = RegistryDataLoader.load(resources, RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY),
                     RegistryDataLoader.WORLDGEN_REGISTRIES);
             Registry<Biome> biomeRegistry = registries.registryOrThrow(Registries.BIOME);
-            var loader = new net.minecraft.tags.TagLoader<Holder<Biome>>(biomeRegistry::getHolder, Registries.tagsDirPath(Registries.BIOME));
+            var loader = new net.minecraft.tags.TagLoader<Holder<Biome>>(id -> biomeRegistry.getHolder(ResourceKey.create(Registries.BIOME,id)).map(h -> (Holder<Biome>)h), "tags/worldgen/biome");
             var tags = new HashMap<net.minecraft.tags.TagKey<Biome>, List<Holder<Biome>>>();
             loader.loadAndBuild(resources).forEach((id, values) -> tags.put(net.minecraft.tags.TagKey.create(Registries.BIOME,id),List.copyOf(values)));
             biomeRegistry.bindTags(tags);
@@ -83,7 +83,7 @@ public final class PreviewWorld {
                         digest.update(input.readAllBytes());
                     }
                 }
-                resourceFingerprint="minecraft-1.21.1-wge-5-climate-1-ocean-temperature-1-outline-1-coast-3-"+HexFormat.of().formatHex(digest.digest());
+                resourceFingerprint="minecraft-1.20.1-wge-5-climate-1-ocean-temperature-1-outline-1-coast-3-"+HexFormat.of().formatHex(digest.digest());
             } catch(Exception error){throw new IllegalStateException("Could not fingerprint worldgen resources",error);}
         }
         return registries;
@@ -103,7 +103,7 @@ public final class PreviewWorld {
         JsonObject biomeJson = new JsonObject(); biomeJson.addProperty("type", "worldgen_editor:island_biome_source");
         biomeJson.addProperty("generation_version", version);
         biomeJson.add("delegate", JsonParser.parseString("{\"type\":\"minecraft:multi_noise\",\"preset\":\"minecraft:overworld\"}"));
-        IslandBiomeSource source = (IslandBiomeSource) BiomeSource.CODEC.parse(ops, biomeJson).getOrThrow();
+        IslandBiomeSource source = (IslandBiomeSource) BiomeSource.CODEC.parse(ops, biomeJson).getOrThrow(false, message -> { throw new IllegalArgumentException(message); });
         if(nativeDelegate!=null){
             BiomeSource delegate;
             if(nativeDelegate instanceof MultiNoiseBiomeSource){
@@ -114,13 +114,13 @@ public final class PreviewWorld {
                     @SuppressWarnings("unchecked") var parameters=(Climate.ParameterList<Holder<Biome>>)method.invoke(nativeDelegate);
                     delegate=MultiNoiseBiomeSource.createFromList(new Climate.ParameterList<>(java.util.List.copyOf(parameters.values())));
                 }catch(ReflectiveOperationException error){throw new IllegalStateException("Could not isolate modded climate parameters",error);}
-            }else delegate=BiomeSource.CODEC.parse(ops,BiomeSource.CODEC.encodeStart(ops,nativeDelegate).getOrThrow()).getOrThrow();
+            }else delegate=BiomeSource.CODEC.parse(ops,BiomeSource.CODEC.encodeStart(ops,nativeDelegate).getOrThrow(false, message -> { throw new IllegalArgumentException(message); })).getOrThrow(false, message -> { throw new IllegalArgumentException(message); });
             source=IslandBiomeSource.forPreset(delegate,"preview",version,access.lookupOrThrow(Registries.BIOME));
             if(initializeDelegate!=null)initializeDelegate.accept(new NoiseBasedChunkGenerator(delegate,Holder.direct(nativeSettings)));
         }
         source.bind(binding);
         NoiseGeneratorSettings original = access.registryOrThrow(Registries.NOISE_SETTINGS)
-                .get(version>=3?ResourceLocation.withDefaultNamespace("overworld"):ResourceLocation.fromNamespaceAndPath("worldgen_editor", "island_overworld"));
+                .get(version>=3?new ResourceLocation("overworld"):new ResourceLocation("worldgen_editor", "island_overworld"));
         if(nativeSettings!=null)original=nativeSettings;
         if(version>=3)original=IslandNoiseComposition.compose(original);
         source.seaLevel(original.seaLevel());

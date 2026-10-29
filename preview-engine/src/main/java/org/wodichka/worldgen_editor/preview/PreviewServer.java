@@ -43,18 +43,18 @@ public final class PreviewServer {
         }
         RESOURCES=runtime.fingerprint();
         Path site = Path.of(args.length == 0 ? "../WorldGen Editor Preview" : args[0]).toAbsolutePath().normalize();
-        if(provider==null)profiles=new ProfileManager(site);
+        // Forge 1.20.1 is vanilla + WGE only; modpack loading is a separate port stage.
         int port = Integer.getInteger("wge.preview.port", 8765);
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1",port),16);
-        server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
+        server.setExecutor(Executors.newFixedThreadPool(WORKERS+4));
         server.createContext("/api/info", exchange -> handle(exchange, () -> {
-            JsonObject value = new JsonObject(); value.addProperty("protocol",3);value.addProperty("minecraft","1.21.1");
-            value.addProperty("generation_version",5);value.add("supported_generation_versions",JsonParser.parseString("[1,2,3,4,5]"));value.add("capabilities",JsonParser.parseString("[\"painted_map_v1\",\"profiles_v1\",\"climate_selections_v1\",\"ocean_temperature_v1\",\"island_outline_v1\",\"coast_profile_v1\",\"natural_coast_v1\"]"));value.addProperty("resources",RESOURCES);
+            JsonObject value = new JsonObject(); value.addProperty("protocol",3);value.addProperty("minecraft","1.20.1");
+            value.addProperty("generation_version",5);value.add("supported_generation_versions",JsonParser.parseString("[1,2,3,4,5]"));value.add("capabilities",JsonParser.parseString("[\"painted_map_v1\",\"climate_selections_v1\",\"ocean_temperature_v1\",\"island_outline_v1\",\"coast_profile_v1\",\"natural_coast_v1\"]"));value.addProperty("resources",RESOURCES);
             value.addProperty("workers",WORKERS);
             value.addProperty("sampling_engine",Boolean.getBoolean("wge.preview.referenceSampler")?"reference":"column");
             value.addProperty("heap_limit_mib",Runtime.getRuntime().maxMemory()/1048576);value.addProperty("heap_used_mib",(Runtime.getRuntime().totalMemory()-Runtime.getRuntime().freeMemory())/1048576);return value;
         }));
-        server.createContext("/api/catalog",exchange->handle(exchange,()->profiles==null?runtime.catalog():profiles.catalog(queryProfile(exchange))));
+        server.createContext("/api/catalog",exchange->handle(exchange,()->profiles==null?vanillaCatalog():profiles.catalog(queryProfile(exchange))));
         if(profiles!=null)profiles.register(server);
         server.createContext("/api/session", exchange -> handle(exchange, () -> {
             var request=read(exchange);return profiles!=null&&!"vanilla".equals(profile(request))?profiles.forward("session",request):session(request);

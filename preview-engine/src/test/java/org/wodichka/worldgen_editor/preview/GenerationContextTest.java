@@ -85,7 +85,8 @@ public final class GenerationContextTest {
             expectedHeights[i]=first.generator().getBaseHeight(x,z,net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG,accessor,first.random())-1;
             expectedBiomes[i]=first.biomeId(x,expectedHeights[i],z);
         }
-        try(var pool=java.util.concurrent.Executors.newFixedThreadPool(6)){
+        var pool=java.util.concurrent.Executors.newFixedThreadPool(6);
+        try{
             var jobs=new java.util.ArrayList<java.util.concurrent.Future<?>>();
             for(int i=0;i<256;i++){final int index=i%64;jobs.add(pool.submit(()->{
                 int x=-384+(index%8)*128,z=-384+(index/8)*128,y=parallelWorld.surfaceY(x,z,32);
@@ -93,7 +94,7 @@ public final class GenerationContextTest {
                 check(parallelWorld.biomeId(x,y,z).equals(expectedBiomes[index]),"parallel biome cache changed the result");
             }));}
             for(var job:jobs)job.get();
-        }
+        }finally{pool.shutdownNow();}
         var disabled=input.deepCopy();disabled.addProperty("enabled",false);var vanilla=new PreviewWorld(disabled,0,2);
         int surfaceChecks=0;
         for(String preset:new String[]{"default","archipelago","small_island"}){
@@ -147,7 +148,7 @@ public final class GenerationContextTest {
                 entry.addProperty("name","oracle");entry.addProperty("x",0);entry.addProperty("z",0);entry.addProperty("radius",100);
                 entry.addProperty("temperature",row.get("temperature").getAsString());var entries=new JsonArray();entries.add(entry);raw.add("entries",entries);
                 long seed=Long.parseLong(row.get("seed").getAsString());var snapshot=new GenerationContext(seed,IslandConfigLoader.parse(raw),1,biomes);
-                var info=snapshot.mask().sampleInfo(0,0).landSource();var delegate=biomes.getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME,net.minecraft.resources.ResourceLocation.withDefaultNamespace(row.get("delegate").getAsString())));
+                var info=snapshot.mask().sampleInfo(0,0).landSource();var delegate=biomes.getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME,new net.minecraft.resources.ResourceLocation(row.get("delegate").getAsString())));
                 int x=row.get("x").getAsInt(),z=row.get("z").getAsInt();double mask=row.get("mask").getAsDouble();
                 var land=snapshot.biomeRules().landBiome(mask,info,delegate,x,z);var sea=snapshot.biomeRules().oceanBiome(mask,info,delegate,x,z);
                 check(land.unwrapKey().orElseThrow().location().toString().equals(row.get("land").getAsString()),"legacy land biome changed");

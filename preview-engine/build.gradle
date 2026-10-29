@@ -27,7 +27,7 @@ tasks.register('preparePreview', DefaultTask) {
         }
         def cp = files.collect { it.absolutePath.replace('\\', '/') }.join(File.pathSeparator)
         new File(output, 'java.args').text = '-Xmx512m\n-cp\n"' + cp + '"\norg.wodichka.worldgen_editor.preview.PreviewServer\n'
-        new File(output, 'java.path').text = System.getProperty('java.home')
+        new File(output, 'java.path').text = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(17) }.get().metadata.installationPath.asFile.absolutePath
         println "Prepared preview runtime: ${output}"
     }
 }
@@ -56,16 +56,18 @@ tasks.register('auditCoast', JavaExec) {
 
 // NeoForge supplies convention biome tags even with no third-party mods installed.
 // Copy only data; the standalone runtime never loads NeoForge classes or a mod loader.
-def neoForgeBiomeTags = tasks.register('prepareNeoForgeBiomeTags', Copy) {
-    from { project(':neoforge').loom.minecraftProvider.minecraftJars.collect { zipTree(it.toFile()) } }
+def neoForgeBiomeTags = tasks.register('prepareForgeBiomeTags', Copy) {
+    from { project(':forge').loom.minecraftProvider.minecraftJars.collect { zipTree(it.toFile()) } }
     include 'data/*/tags/worldgen/biome/**/*.json', 'data/*/tags/worldgen/biome/*.json'
     into layout.buildDirectory.dir('generated/neoforge-tags')
     doLast {
-        if (fileTree(destinationDir).matching { include 'data/c/tags/worldgen/biome/**/*.json' }.empty) {
-            throw new GradleException('NeoForge convention biome tags were not found in the prepared runtime')
+        if (fileTree(destinationDir).matching { include 'data/forge/tags/worldgen/biome/**/*.json' }.empty) {
+            throw new GradleException('Forge convention biome tags were not found in the prepared runtime')
         }
     }
 }
 sourceSets.main.resources.srcDir layout.buildDirectory.dir('generated/neoforge-tags')
 tasks.named('processResources').configure { dependsOn neoForgeBiomeTags }
 tasks.named('sourcesJar').configure { dependsOn neoForgeBiomeTags }
+
+tasks.withType(JavaExec).configureEach { javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(17) } }

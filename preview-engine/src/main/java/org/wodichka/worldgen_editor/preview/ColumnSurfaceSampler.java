@@ -19,7 +19,7 @@ import java.util.Map;
  * Kept outside Minecraft packages so NeoForge can load it without split-package modules.
  */
 public final class ColumnSurfaceSampler extends NoiseChunk {
-    private static final DensityFunctions.BeardifierOrMarker NO_STRUCTURES=(DensityFunctions.BeardifierOrMarker)DensityFunctions.BeardifierOrMarker.CODEC.codec().codec().parse(com.mojang.serialization.JsonOps.INSTANCE,new com.google.gson.JsonObject()).getOrThrow();
+    private static final DensityFunctions.BeardifierOrMarker NO_STRUCTURES=(DensityFunctions.BeardifierOrMarker)DensityFunctions.BeardifierOrMarker.CODEC.codec().parse(com.mojang.serialization.JsonOps.INSTANCE,new com.google.gson.JsonObject()).getOrThrow(false, message -> { throw new IllegalArgumentException(message); });
     private final RandomState random;
     private final NoiseGeneratorSettings settings;
     private final DensityFunction density,preliminary;
