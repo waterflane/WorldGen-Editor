@@ -43,7 +43,7 @@ public final class Worldgen_editorForge {
     }
 
     private void serverStarting(ServerAboutToStartEvent event) {
-        IslandWorldState.prepareForServer(event.getServer());
+        IslandWorldState.prepareForServer(event.getServer(),()->TerraBlenderCompatibility.initialize(event.getServer()));
     }
 
     private void serverStopped(ServerStoppedEvent event) {
