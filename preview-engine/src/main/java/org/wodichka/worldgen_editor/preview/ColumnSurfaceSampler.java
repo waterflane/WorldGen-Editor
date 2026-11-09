@@ -108,7 +108,7 @@ public final class ColumnSurfaceSampler extends NoiseChunk {
     private static final class Markers {
         static final Class<?> TYPE;
         static final java.lang.reflect.Method WRAPPED,KIND;
-        static {try{TYPE=Class.forName("net.minecraft.world.level.levelgen.DensityFunctions$Marker");WRAPPED=TYPE.getDeclaredMethod("wrapped");KIND=TYPE.getDeclaredMethod("type");WRAPPED.setAccessible(true);KIND.setAccessible(true);}catch(ReflectiveOperationException error){throw new ExceptionInInitializerError(error);}}
+        static {try{TYPE=Class.forName("net.minecraft.world.level.levelgen.DensityFunctions$Marker");WRAPPED=java.util.Arrays.stream(TYPE.getDeclaredMethods()).filter(m->m.getParameterCount()==0&&m.getReturnType()==DensityFunction.class).findFirst().orElseThrow();KIND=java.util.Arrays.stream(TYPE.getDeclaredMethods()).filter(m->m.getParameterCount()==0&&m.getReturnType().isEnum()).findFirst().orElseThrow();WRAPPED.setAccessible(true);KIND.setAccessible(true);}catch(ReflectiveOperationException error){throw new ExceptionInInitializerError(error);}}
         static Object call(java.lang.reflect.Method method,DensityFunction function){try{return method.invoke(function);}catch(ReflectiveOperationException error){throw new IllegalStateException("Unsupported Minecraft density markers",error);}}
     }
     private static final class CachedMarker implements DensityFunction {

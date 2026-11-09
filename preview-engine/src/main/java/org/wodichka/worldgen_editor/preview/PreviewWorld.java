@@ -110,19 +110,21 @@ public final class PreviewWorld {
                 if(nativeDelegate.getClass()!=MultiNoiseBiomeSource.class)throw new IllegalArgumentException("Custom multi-noise biome source needs a preview adapter");
                 // Preset codecs reuse the registry ParameterList. TerraBlender stores its first seed there.
                 // A direct list preserves every loaded climate point while owning fresh per-session TB state.
-                try{var method=MultiNoiseBiomeSource.class.getDeclaredMethod("parameters");method.setAccessible(true);
-                    @SuppressWarnings("unchecked") var parameters=(Climate.ParameterList<Holder<Biome>>)method.invoke(nativeDelegate);
+                try{Climate.ParameterList<Holder<Biome>> parameters;
+                    if(nativeDelegate instanceof ClimateParameters bridge)parameters=bridge.wge$parameters();
+                    else{var method=MultiNoiseBiomeSource.class.getDeclaredMethod("parameters");method.setAccessible(true);
+                        @SuppressWarnings("unchecked") var value=(Climate.ParameterList<Holder<Biome>>)method.invoke(nativeDelegate);parameters=value;}
                     delegate=MultiNoiseBiomeSource.createFromList(new Climate.ParameterList<>(java.util.List.copyOf(parameters.values())));
                 }catch(ReflectiveOperationException error){throw new IllegalStateException("Could not isolate modded climate parameters",error);}
             }else delegate=BiomeSource.CODEC.parse(ops,BiomeSource.CODEC.encodeStart(ops,nativeDelegate).getOrThrow(false, message -> { throw new IllegalArgumentException(message); })).getOrThrow(false, message -> { throw new IllegalArgumentException(message); });
-            source=IslandBiomeSource.forPreset(delegate,"preview",version,access.lookupOrThrow(Registries.BIOME));
+            source=IslandBiomeSource.forPreset(delegate,"preview",version,access.lookupOrThrow(Registries.BIOME),access.lookupOrThrow(Registries.DENSITY_FUNCTION));
             if(initializeDelegate!=null)initializeDelegate.accept(new NoiseBasedChunkGenerator(delegate,Holder.direct(nativeSettings)));
         }
         source.bind(binding);
         NoiseGeneratorSettings original = access.registryOrThrow(Registries.NOISE_SETTINGS)
                 .get(version>=3?new ResourceLocation("overworld"):new ResourceLocation("worldgen_editor", "island_overworld"));
         if(nativeSettings!=null)original=nativeSettings;
-        if(version>=3)original=IslandNoiseComposition.compose(original);
+        if(version>=3)original=IslandNoiseComposition.compose(original,access.lookupOrThrow(Registries.DENSITY_FUNCTION));
         source.seaLevel(original.seaLevel());
         NoiseRouter router = original.noiseRouter().mapAll(function -> {
             if (function instanceof IslandContinentsFunction island) return island.withBinding(binding);

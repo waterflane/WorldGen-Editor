@@ -80,3 +80,5 @@ tasks.register('exportPreviewMetadata',JavaExec) {
     args layout.buildDirectory.file('runtime/metadata.json').get().asFile.absolutePath, rootProject.minecraft_version, rootProject.enabled_platforms
 }
 tasks.named('preparePreview').configure { dependsOn 'exportPreviewMetadata' }
+
+tasks.named('preparePreview').configure { dependsOn ':forge:remapJar', ':forge:remapPreviewRuntimeJar' }

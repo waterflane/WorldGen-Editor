@@ -80,3 +80,48 @@ tasks.register('remapReleaseVerificationJar',net.fabricmc.loom.task.RemapJarTask
     addNestedDependencies=false
     archiveClassifier='verification'
 }
+
+sourceSets {
+    compatibilityVerification {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += output + sourceSets.main.runtimeClasspath
+    }
+}
+tasks.named('compileCompatibilityVerificationJava').configure { dependsOn classes }
+def compatibilityJar=tasks.register('compatibilityVerificationJar',Jar) {
+    dependsOn compatibilityVerificationClasses
+    from sourceSets.compatibilityVerification.output
+    archiveClassifier='compatibility-named'
+}
+tasks.register('remapCompatibilityVerificationJar',net.fabricmc.loom.task.RemapJarTask) {
+    dependsOn compatibilityJar
+    inputFile=compatibilityJar.flatMap { it.archiveFile }
+    sourceNamespace='named'
+    targetNamespace=tasks.named('remapJar').flatMap { it.targetNamespace }
+    classpath.from(sourceSets.compatibilityVerification.compileClasspath)
+    addNestedDependencies=false
+    archiveClassifier='compatibility'
+}
+
+sourceSets {
+    previewRuntime {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath + project(':preview-engine').sourceSets.main.output
+        runtimeClasspath += output + sourceSets.main.runtimeClasspath + project(':preview-engine').sourceSets.main.output
+    }
+}
+tasks.named('compilePreviewRuntimeJava').configure { dependsOn ':preview-engine:classes', classes }
+def previewJar=tasks.register('previewRuntimeJar',Jar) {
+    dependsOn previewRuntimeClasses, ':preview-engine:classes'
+    from sourceSets.previewRuntime.output
+    from project(':preview-engine').sourceSets.main.output.classesDirs
+    archiveClassifier='preview-runtime-named'
+}
+tasks.register('remapPreviewRuntimeJar',net.fabricmc.loom.task.RemapJarTask) {
+    dependsOn previewJar
+    inputFile=previewJar.flatMap { it.archiveFile }
+    sourceNamespace='named'
+    targetNamespace=tasks.named('remapJar').flatMap { it.targetNamespace }
+    classpath.from(sourceSets.previewRuntime.compileClasspath)
+    addNestedDependencies=false
+    archiveClassifier='preview-runtime'
+}

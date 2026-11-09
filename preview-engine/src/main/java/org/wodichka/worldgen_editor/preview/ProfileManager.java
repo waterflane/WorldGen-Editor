@@ -23,12 +23,24 @@ public final class ProfileManager implements AutoCloseable {
     private static final Set<String> CLIENT=Set.of("sodium","iris","embeddium","oculus","fancymenu","reeses_sodium_options","sodium_extra","entityculling","immediatelyfast","modmenu");
     private static final Map<String,List<String>> LOCKED=Map.of(
         "terrablender",List.of("terrablender"),"bop",List.of("biomes-o-plenty","glitchcore","terrablender"),
-        "terralith",List.of("terralith","lithostitched","apollib"),"tectonic",List.of("tectonic","lithostitched","apollib"),
-        "terratonic",List.of("terralith","tectonic","lithostitched","apollib"),
-        "bop_terralith",List.of("biomes-o-plenty","glitchcore","terrablender","terralith","lithostitched","apollib"),
-        "bop_tectonic",List.of("biomes-o-plenty","glitchcore","terrablender","tectonic","lithostitched","apollib"),
-        "combined",List.of("biomes-o-plenty","glitchcore","terrablender","terralith","tectonic","lithostitched","apollib"));
+        "terralith",List.of("terralith"),"tectonic",List.of("tectonic","lithostitched"),
+        "terratonic",List.of("terralith","tectonic","lithostitched"),
+        "bop_terralith",List.of("biomes-o-plenty","glitchcore","terrablender","terralith"),
+        "bop_tectonic",List.of("biomes-o-plenty","glitchcore","terrablender","tectonic","lithostitched"),
+        "combined",List.of("biomes-o-plenty","glitchcore","terrablender","terralith","tectonic","lithostitched"));
     private final Path site,root,storage;
+    private record ArtifactStamp(long size,java.nio.file.attribute.FileTime modified,String hash){}
+    private final Map<Path,ArtifactStamp> artifactHashes=new HashMap<>();
+    private synchronized String artifactHash(String filename)throws IOException {
+        Path file=root.resolve("forge/build/libs").resolve(filename);var attributes=Files.readAttributes(file,BasicFileAttributes.class);var cached=artifactHashes.get(file);
+        if(cached!=null&&cached.size==attributes.size()&&cached.modified.equals(attributes.lastModifiedTime()))return cached.hash;
+        String value=hash(file,"SHA-256");artifactHashes.put(file,new ArtifactStamp(attributes.size(),attributes.lastModifiedTime(),value));return value;
+    }
+    private boolean current(JsonObject profile)throws IOException {
+        return profile.has("runtime_revision")&&profile.get("runtime_revision").getAsInt()==3
+            &&profile.has("wge_sha256")&&profile.get("wge_sha256").getAsString().equals(artifactHash("worldgen-editor-forge-0.4.0.jar"))
+            &&profile.has("preview_runtime_sha256")&&profile.get("preview_runtime_sha256").getAsString().equals(artifactHash("worldgen-editor-forge-0.4.0-preview-runtime.jar"));
+    }
     private final HttpClient http=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build();
     private final ExecutorService imports=Executors.newSingleThreadExecutor();
     private final Map<String,Path> jobSnapshots=new ConcurrentHashMap<>();
@@ -37,7 +49,7 @@ public final class ProfileManager implements AutoCloseable {
     private volatile JFileChooser activePicker;
     private volatile Process child;private String activeId,activeSnapshot;private JsonObject activeCatalog;private int childPort;private volatile Process preparation;
     public ProfileManager(Path site)throws IOException {
-        this.site=site;root=site.resolveSibling("WorldGen Editor").toAbsolutePath().normalize();
+        this.site=site;root=Path.of(System.getProperty("wge.preview.modRoot",site.resolveSibling("WorldGen Editor").toString())).toAbsolutePath().normalize();
         storage=root.resolve("build/preview-profiles");Files.createDirectories(storage);
     }
     public void register(HttpServer server){
@@ -62,7 +74,7 @@ public final class ProfileManager implements AutoCloseable {
         var vanilla=new JsonObject();vanilla.addProperty("id","vanilla");vanilla.addProperty("name","Minecraft + WGE");vanilla.addProperty("heap_mib",512);vanilla.addProperty("status","verified");values.add(vanilla);
         LOCKED.keySet().stream().sorted().forEach(id->{if(Files.isRegularFile(storage.resolve("supported-"+id).resolve("profile.json")))return;var value=new JsonObject();value.addProperty("id","supported-"+id);value.addProperty("name",switch(id){case "bop"->"Biomes O’ Plenty";case "terratonic"->"Terralith + Tectonic";case "combined"->"All supported mods";default->id.replace('_',' ');});value.addProperty("heap_mib",2048);value.addProperty("status","not prepared");values.add(value);});
         try(var dirs=Files.list(storage)){for(var dir:dirs.filter(Files::isDirectory).toList()){
-            var manifest=dir.resolve("profile.json");if(Files.isRegularFile(manifest)){var value=JsonParser.parseString(Files.readString(manifest)).getAsJsonObject();value.remove("source");value.remove("snapshot");if(!value.has("runtime_revision")||value.get("runtime_revision").getAsInt()!=1)value.addProperty("status","outdated");values.add(value);}
+            var manifest=dir.resolve("profile.json");if(Files.isRegularFile(manifest)){var value=JsonParser.parseString(Files.readString(manifest)).getAsJsonObject();value.remove("source");value.remove("snapshot");if(!current(value))value.addProperty("status","outdated");values.add(value);}
         }}result.add("profiles",values);return result;
     }
     private static boolean inProgress(JsonObject state){synchronized(state){return !Set.of("ready","failed","cancelled").contains(state.get("state").getAsString());}}
@@ -91,41 +103,38 @@ public final class ProfileManager implements AutoCloseable {
         if(heap<512||heap>16384||request.has("heap_mib")&&request.get("heap_mib").getAsDouble()!=heap)throw new IllegalArgumentException("Heap must be an integer from 512 to 16384 MiB");
         phase(state,"copying");String id=locked?requested:old!=null?requested:"pack-"+UUID.randomUUID();
         Path base=storage.resolve(id);Files.createDirectories(base);Path snapshot=base.resolve("snapshot-"+UUID.randomUUID());Files.createDirectories(snapshot);jobSnapshots.put(state.get("job").getAsString(),snapshot);
-        var profile=new JsonObject();profile.addProperty("id",id);profile.addProperty("runtime_revision",1);profile.addProperty("heap_mib",heap);profile.addProperty("status","unverified");profile.addProperty("snapshot",snapshot.toString());
+        var profile=new JsonObject();profile.addProperty("id",id);profile.addProperty("runtime_revision",3);profile.addProperty("heap_mib",heap);profile.addProperty("status","unverified");profile.addProperty("snapshot",snapshot.toString());
         var excluded=new JsonArray();var mods=new JsonArray();
         if(locked){
             String key=requested.substring("supported-".length());if(!LOCKED.containsKey(key))throw new IllegalArgumentException("Unknown supported profile");
             Files.createDirectories(snapshot.resolve("mods"));var lock=JsonParser.parseString(Files.readString(root.resolve("tools/compatibility-lock.json"))).getAsJsonArray();
             for(var entry:lock){var artifact=entry.getAsJsonObject();if(!LOCKED.get(key).contains(artifact.get("project").getAsString()))continue;
-                Path file=root.resolve("neoforge/build/compatibility-libs").resolve(artifact.get("filename").getAsString());
+                Path file=root.resolve("forge/build/compatibility-libs").resolve(artifact.get("filename").getAsString());
                 if(!Files.isRegularFile(file))throw new IllegalArgumentException("Prepare locked dependencies first: tools/prepare_compatibility.py; missing "+file.getFileName());
                 if(!hash(file,"SHA-512").equals(artifact.get("sha512").getAsString()))throw new IllegalArgumentException("Dependency checksum mismatch: "+file.getFileName());
                 Files.copy(file,snapshot.resolve("mods").resolve(file.getFileName()));
-            }profile.addProperty("name",key.equals("combined")?"All supported mods":key.replace('_',' '));profile.addProperty("neoforge","21.1.230");
+            }profile.addProperty("name",key.equals("combined")?"All supported mods":key.replace('_',' '));profile.addProperty("forge","47.4.20");
         }else{
             source=source.toRealPath();if(!Files.isDirectory(source.resolve("mods")))throw new IllegalArgumentException("Select a Minecraft instance folder containing mods");
-            profile.addProperty("source",source.toString());profile.addProperty("name",source.getFileName().toString());profile.addProperty("neoforge",detectVersion(source));
-            long[] limits={0,0};for(String folder:ROOTS){Path dir=source.resolve(folder);if(Files.isDirectory(dir,LinkOption.NOFOLLOW_LINKS))copyTree(dir,snapshot.resolve(folder),limits,state);}
+            profile.addProperty("source",source.toString());profile.addProperty("name",source.getFileName().toString());profile.addProperty("forge",detectVersion(source));
+            long[] limits={0,0};for(String folder:ROOTS){Path dir=source.resolve(folder);if(Files.isSymbolicLink(dir))throw new IOException("Linked import directories are not supported: "+folder);if(Files.isDirectory(dir,LinkOption.NOFOLLOW_LINKS))copyTree(dir,snapshot.resolve(folder),limits,state);}
         }
         try(var jars=Files.list(snapshot.resolve("mods"))){for(Path file:jars.filter(p->p.getFileName().toString().endsWith(".jar")).toList()){
             var metadata=modMetadata(file);String modId=metadata.has("id")?metadata.get("id").getAsString():"";
-            if(modId.equals("worldgen_editor")||metadata.has("client_only")||CLIENT.contains(modId)){
-                metadata.addProperty("reason",modId.equals("worldgen_editor")?"Replaced by current WGE runtime":"Client-only mod");excluded.add(metadata);Files.delete(file);
+            if(Set.of("worldgen_editor","wge_preview_runtime","wge_compatibility_verification","wge_release_verification").contains(modId)||metadata.has("client_only")||CLIENT.contains(modId)){
+                metadata.addProperty("reason",modId.startsWith("wge_")||modId.equals("worldgen_editor")?"Replaced by current WGE runtime":"Client-only mod");excluded.add(metadata);Files.delete(file);
             }else mods.add(metadata);
-        }}profile.add("mods",mods);profile.add("excluded",excluded);profile.addProperty("minecraft","1.21.1");profile.addProperty("wge_version","0.4.0");
+        }}profile.add("mods",mods);profile.add("excluded",excluded);profile.addProperty("minecraft","1.20.1");profile.addProperty("wge_version","0.4.0");
         // Hash effective inputs after exclusions, before build artifacts are introduced.
-        var digest=MessageDigest.getInstance("SHA-256");digest.update("preview-launcher-1".getBytes(StandardCharsets.UTF_8));try(var paths=Files.walk(snapshot)){for(var file:paths.filter(Files::isRegularFile).sorted().toList()){
+        var digest=MessageDigest.getInstance("SHA-256");digest.update("forge-preview-launcher-1".getBytes(StandardCharsets.UTF_8));try(var paths=Files.walk(snapshot)){for(var file:paths.filter(Files::isRegularFile).sorted().toList()){
             digest.update(snapshot.relativize(file).toString().replace('\\','/').getBytes(StandardCharsets.UTF_8));digest.update(HexFormat.of().parseHex(hash(file,"SHA-256")));
-        }}digest.update(profile.get("neoforge").getAsString().getBytes(StandardCharsets.UTF_8));
+        }}digest.update(profile.get("forge").getAsString().getBytes(StandardCharsets.UTF_8));
+        profile.addProperty("wge_sha256",artifactHash("worldgen-editor-forge-0.4.0.jar"));profile.addProperty("preview_runtime_sha256",artifactHash("worldgen-editor-forge-0.4.0-preview-runtime.jar"));
+        digest.update(HexFormat.of().parseHex(profile.get("wge_sha256").getAsString()));digest.update(HexFormat.of().parseHex(profile.get("preview_runtime_sha256").getAsString()));
         profile.addProperty("fingerprint",HexFormat.of().formatHex(digest.digest()));
-        NestedPreviewLibraries.prepare(snapshot);
         phase(state,"preparing runtime");
-        // User jars are remapped only into Loom's cache; the imported snapshot stays unchanged.
-        Path log=snapshot.resolve("prepare.log");var command=List.of(Path.of(System.getProperty("java.home"),"bin/java.exe").toString(),"-cp",root.resolve("gradle/wrapper/gradle-wrapper.jar").toString(),"org.gradle.wrapper.GradleWrapperMain",":neoforge:runModdedPreview","-PprepareModdedPreview=true","-PpreviewProfileDir="+snapshot,"-Pneoforge_version="+profile.get("neoforge").getAsString(),"--no-daemon");
-        var builder=new ProcessBuilder(command).directory(root.toFile()).redirectErrorStream(true).redirectOutput(log.toFile());builder.environment().put("JAVA_HOME",System.getProperty("java.home"));
-        synchronized(this){preparation=builder.start();}
-        if(!preparation.waitFor(600,TimeUnit.SECONDS)){preparation.descendants().forEach(ProcessHandle::destroyForcibly);preparation.destroyForcibly();throw new IOException("Runtime preparation timed out; "+log);}
-        if(preparation.exitValue()!=0)throw new IOException("Runtime preparation failed: "+tail(log));synchronized(this){preparation=null;}
+        ForgeRuntimePreparation.prepare(root,snapshot,profile.get("forge").getAsString(),process->{synchronized(this){preparation=process;}},()->phase(state,"preparing runtime"));
+        synchronized(this){preparation=null;}phase(state,"starting");
         Files.writeString(snapshot.resolve("profile.json"),JSON.toJson(profile));phase(state,"starting");
         JsonObject catalog=start(profile,state);phase(state,"validating");profile.addProperty("runtime_fingerprint",catalog.get("resources").getAsString());profile.addProperty("status",catalog.get("accuracy").getAsString());profile.add("loaded_mods",catalog.get("mods"));
         // Commit only after the child exposes a valid catalog. A failed import cannot replace a saved profile.
@@ -166,10 +175,14 @@ public final class ProfileManager implements AutoCloseable {
         var result=new JsonObject();result.addProperty("file",file.getFileName().toString());result.addProperty("sha256",hash(file,"SHA-256"));
         try(var jar=new ZipFile(file.toFile())){
             var entry=jar.getEntry("META-INF/neoforge.mods.toml");if(entry==null)entry=jar.getEntry("META-INF/mods.toml");
-            if(entry==null){if(jar.getEntry("fabric.mod.json")!=null)throw new IOException("Fabric mod cannot load in NeoForge: "+file.getFileName());return result;}
+            if(entry==null){if(jar.getEntry("fabric.mod.json")!=null)throw new IOException("Fabric mod cannot load in Forge: "+file.getFileName());return result;}
             String toml=new String(jar.getInputStream(entry).readNBytes(1024*1024),StandardCharsets.UTF_8);
+            var table=Pattern.compile("(?ms)^\\s*\\[\\[mods]]\\s*$(.*?)(?=^\\s*\\[|\\z)").matcher(toml);if(table.find())toml=table.group(1);
             var id=Pattern.compile("(?m)^\\s*modId\\s*=\\s*\"([^\"]+)\"").matcher(toml);if(id.find())result.addProperty("id",id.group(1));
             var version=Pattern.compile("(?m)^\\s*version\\s*=\\s*\"([^\"]+)\"").matcher(toml);if(version.find())result.addProperty("version",version.group(1));
+            if(result.has("version")&&result.get("version").getAsString().equals("${file.jarVersion}")){
+                var manifest=jar.getEntry("META-INF/MANIFEST.MF");if(manifest!=null)try(var input=jar.getInputStream(manifest)){String resolved=new java.util.jar.Manifest(input).getMainAttributes().getValue("Implementation-Version");if(resolved!=null)result.addProperty("version",resolved);}
+            }
             if(Pattern.compile("(?m)^\\s*clientSideOnly\\s*=\\s*true\\s*(?:#.*)?$").matcher(toml).find())result.addProperty("client_only",true);
         }return result;
     }
@@ -181,33 +194,37 @@ public final class ProfileManager implements AutoCloseable {
             try{data=JsonParser.parseString(Files.readString(path)).getAsJsonObject();}catch(RuntimeException error){throw new IOException("Invalid instance metadata: "+file,error);}
             String candidate=null,minecraft=null;
             if(file.equals("modrinth.index.json")&&data.has("dependencies")){
-                var deps=data.getAsJsonObject("dependencies");minecraft=text(deps,"minecraft");candidate=text(deps,"neoforge");
-                if(candidate==null&&(deps.has("fabric-loader")||deps.has("forge")))throw new IOException("NeoForge instance required: "+file);
+                var deps=data.getAsJsonObject("dependencies");minecraft=text(deps,"minecraft");candidate=text(deps,"forge");
+                if(candidate==null&&(deps.has("fabric-loader")||deps.has("neoforge")))throw new IOException("Forge instance required: "+file);
             }else if(file.equals("manifest.json")&&data.has("minecraft")){
                 var game=data.getAsJsonObject("minecraft");minecraft=text(game,"version");
                 if(game.has("modLoaders"))for(var item:game.getAsJsonArray("modLoaders")){
-                    String id=text(item.getAsJsonObject(),"id");if(id!=null&&id.startsWith("neoforge-"))candidate=id.substring(9);
+                    String id=text(item.getAsJsonObject(),"id");if(id!=null&&id.startsWith("forge-"))candidate=id.substring(6);
                 }
-                if(candidate==null&&game.has("modLoaders")&&!game.getAsJsonArray("modLoaders").isEmpty())throw new IOException("NeoForge instance required: "+file);
+                if(candidate==null&&game.has("modLoaders")&&!game.getAsJsonArray("modLoaders").isEmpty())throw new IOException("Forge instance required: "+file);
             }else if(file.equals("mmc-pack.json")&&data.has("components")){
                 for(var item:data.getAsJsonArray("components")){var component=item.getAsJsonObject();String uid=text(component,"uid");
                     if("net.minecraft".equals(uid))minecraft=text(component,"version");
-                    if("net.neoforged".equals(uid)||"net.neoforged.neoforge".equals(uid))candidate=text(component,"version");
-                    if("net.fabricmc.fabric-loader".equals(uid)||"net.minecraftforge".equals(uid))throw new IOException("NeoForge instance required: "+file);
+                    if("net.minecraftforge".equals(uid))candidate=text(component,"version");
+                    if("net.fabricmc.fabric-loader".equals(uid)||"net.neoforged".equals(uid)||"net.neoforged.neoforge".equals(uid))throw new IOException("Forge instance required: "+file);
                 }
             }else if(file.equals("profile.json")){
                 var metadata=data.has("metadata")&&data.get("metadata").isJsonObject()?data.getAsJsonObject("metadata"):data;
                 minecraft=text(metadata,"game_version");String loader=text(metadata,"loader");
-                if(loader!=null&&!loader.equalsIgnoreCase("neoforge"))throw new IOException("NeoForge instance required: "+file);
+                if(loader!=null&&!loader.equalsIgnoreCase("forge"))throw new IOException("Forge instance required: "+file);
                 if(loader!=null)candidate=text(metadata,"loader_version");
             }
-            if(minecraft!=null&&!minecraft.equals("1.21.1"))throw new IOException("Minecraft 1.21.1 is required; "+file+" specifies "+minecraft);
+            if(minecraft!=null&&!minecraft.equals("1.20.1"))throw new IOException("Minecraft 1.20.1 is required; "+file+" specifies "+minecraft);
             if(candidate!=null){
-                if(!candidate.matches("[0-9]+\\.[0-9]+\\.[0-9]+(?:[-.][A-Za-z0-9]+)*"))throw new IOException("Invalid NeoForge version in "+file+": "+candidate);
-                if(detected!=null&&!detected.equals(candidate))throw new IOException("Conflicting NeoForge versions in instance metadata: "+detected+" and "+candidate);
+                if(!candidate.matches("[0-9]+\\.[0-9]+\\.[0-9]+(?:[-.][A-Za-z0-9]+)*"))throw new IOException("Invalid Forge version in "+file+": "+candidate);
+                if(detected!=null&&!detected.equals(candidate))throw new IOException("Conflicting Forge versions in instance metadata: "+detected+" and "+candidate);
                 detected=candidate;
             }
-        }return detected==null?"21.1.230":detected;
+        }
+        if(detected==null){Path log=source.resolve("logs/latest.log");if(Files.isRegularFile(log)){var match=Pattern.compile("Forge mod loading, version ([0-9.]+), for MC ([0-9.]+)").matcher(Files.readString(log));if(match.find()){if(!match.group(2).equals("1.20.1"))throw new IOException("Minecraft 1.20.1 is required");detected=match.group(1);}}}
+        if(detected==null)throw new IOException("Could not determine the Forge version; select an instance folder with launcher metadata or a Forge latest.log");
+        String[] parts=detected.split("\\.");if(Integer.parseInt(parts[0])!=47||Integer.parseInt(parts[1])<4||Integer.parseInt(parts[1])==4&&Integer.parseInt(parts[2])<20)throw new IOException("WGE requires Forge 47.4.20 or newer on Minecraft 1.20.1; detected "+detected);
+        return detected;
     }
     private static String text(JsonObject object,String key)throws IOException {
         if(!object.has(key)||object.get(key).isJsonNull())return null;
@@ -220,14 +237,14 @@ public final class ProfileManager implements AutoCloseable {
     }
     private JsonObject start(JsonObject profile)throws Exception {return start(profile,null);}
     private synchronized JsonObject start(JsonObject profile,JsonObject operation)throws Exception {
-        if(!profile.has("runtime_revision")||profile.get("runtime_revision").getAsInt()!=1)throw new IllegalArgumentException("Profile runtime changed; reload this profile");
+        if(!current(profile))throw new IllegalArgumentException("Profile runtime changed; reload this profile");
         String id=profile.get("id").getAsString();if(child!=null&&child.isAlive()&&id.equals(activeId)&&profile.get("snapshot").getAsString().equals(activeSnapshot))return activeCatalog.deepCopy();
         if(operation==null&&jobs.values().stream().anyMatch(ProfileManager::inProgress))throw new IllegalArgumentException("Profile preparation is in progress; apply after it finishes");
         closeChild();Path snapshot=Path.of(profile.get("snapshot").getAsString());var launch=JsonParser.parseString(Files.readString(snapshot.resolve("runtime/launch.json"))).getAsJsonObject();
         try(var socket=new java.net.ServerSocket(0,0,InetAddress.getLoopbackAddress())){childPort=socket.getLocalPort();}
         var command=new ArrayList<String>();for(var arg:launch.getAsJsonArray("command"))command.add(arg.getAsString());
         int mainIndex=command.indexOf(launch.get("main_class").getAsString());if(mainIndex<0)throw new IOException("Unsupported prepared launch command");
-        command.addAll(mainIndex,List.of("-Xmx"+profile.get("heap_mib").getAsInt()+"m","-Dwge.preview.port="+childPort,"-Dwge.preview.site="+site,"-Dwge.preview.fingerprint="+profile.get("fingerprint").getAsString()));
+        command.addAll(mainIndex,List.of("-Xmx"+profile.get("heap_mib").getAsInt()+"m","-Dwge.preview.port="+childPort,"-Dwge.preview.site="+site,"-Dwge.preview.modRoot="+root,"-Dwge.preview.fingerprint="+profile.get("fingerprint").getAsString()));
         Path run=snapshot.resolve("run");Files.createDirectories(run);for(String dir:ROOTS){if(dir.equals("mods"))continue;Path input=snapshot.resolve(dir);if(Files.isDirectory(input))copyIfMissing(input,run.resolve(dir));}
         Path packs=snapshot.resolve("datapacks");if(Files.isDirectory(packs))copyIfMissing(packs,run.resolve("world/datapacks"));
         Path argumentFile=snapshot.resolve("runtime/start.args");
@@ -263,7 +280,7 @@ public final class ProfileManager implements AutoCloseable {
         if(!Files.isRegularFile(path))return "";
         try(var file=new java.io.RandomAccessFile(path.toFile(),"r")){long length=file.length(),start=Math.max(0,length-65536);file.seek(start);byte[] bytes=new byte[(int)(length-start)];file.readFully(bytes);return new String(bytes,StandardCharsets.UTF_8);}
     }
-    private static String tail(Path path)throws IOException {var lines=logWindow(path).lines().toList();return String.join("\n",lines.subList(Math.max(0,lines.size()-14),lines.size()));}
+    private static String tail(Path path)throws IOException {var lines=logWindow(path).lines().toList();var errors=lines.stream().filter(line->line.contains("requires")||line.contains("mandatory")||line.contains("Missing")||line.contains("not installed")||line.contains("ModID")||line.contains("Caused by:")||line.contains("Exception")||line.contains("ERROR")).toList();if(!errors.isEmpty())return String.join("\n",errors.subList(Math.max(0,errors.size()-20),errors.size()));return String.join("\n",lines.subList(Math.max(0,lines.size()-14),lines.size()));}
     private synchronized void closeChild(){if(child!=null){child.descendants().forEach(ProcessHandle::destroy);child.destroy();try{if(!child.waitFor(5,TimeUnit.SECONDS))child.destroyForcibly();}catch(InterruptedException e){Thread.currentThread().interrupt();}child=null;activeId=null;}}
     public synchronized void close(){imports.shutdownNow();if(preparation!=null)preparation.destroy();closeChild();}
 }
