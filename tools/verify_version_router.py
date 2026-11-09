@@ -34,7 +34,11 @@ for target in [FORGE,NEO,FORGE]:
     assert ok('info')['active_target']==target
     sessions[target]=query;report['targets'][target]={'activation_ms':cold,'coarse_8x8_ms':first,'cached_ms':cached}
     if target==FORGE:
-        status,value=call('profiles/prepare',{'target':target});assert status==400 and 'not supported' in value['error']
+        supports_profiles='profiles_v1' in next(item for item in info['targets'] if item['id']==target).get('capabilities',[])
+        if supports_profiles:
+            assert any(item['id']=='supported-combined' for item in ok('profiles/list?target='+target)['profiles'])
+        else:
+            status,value=call('profiles/prepare',{'target':target});assert status==400 and 'not supported' in value['error']
         status,value=call('profiles/status?target='+NEO+'&id=obsolete');assert status==409 and value.get('cancelled')
         assert ok('info')['active_target']==target,'Obsolete profile polling changed the game version'
         status,value=call('session',{'target':target,'seed':'2','config':dict(config,temperature='biomesoplenty:mushroom'),'coast_revision':3,'generation_version':5});assert status==400 and 'No surface biomes' in value['error'],value

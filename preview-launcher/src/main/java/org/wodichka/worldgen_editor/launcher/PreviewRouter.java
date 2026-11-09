@@ -86,13 +86,15 @@ public final class PreviewRouter implements AutoCloseable {
         long generation=epoch;var response=remote(port,path,body);
         if(generation!=epoch||!t.id.equals(active))throw new CancellationException();return new Reply(response.status,response.body,generation);
     }
+    private static boolean supportsProfiles(Target t)throws IOException {return ready(t)&&metadata(t).getAsJsonObject("info").getAsJsonArray("capabilities").contains(new JsonPrimitive("profiles_v1"));}
+    private static int profileRevision(Target t)throws IOException {var info=metadata(t).getAsJsonObject("info");return info.has("profile_runtime_revision")?info.get("profile_runtime_revision").getAsInt():1;}
     private JsonObject profiles(Target t)throws IOException {
         var list=new JsonArray();var vanilla=new JsonObject();vanilla.addProperty("id","vanilla");vanilla.addProperty("name","Minecraft + WGE");vanilla.addProperty("status","verified");vanilla.addProperty("heap_mib",512);list.add(vanilla);
-        if(t.loader.equals("neoforge")){
+        if(supportsProfiles(t)){
             var found=new HashSet<String>();Path folder=t.root.resolve("build/preview-profiles");
             if(Files.isDirectory(folder))try(var dirs=Files.list(folder)){for(var dir:dirs.filter(Files::isDirectory).sorted().toList()){
                 Path file=dir.resolve("profile.json");if(!Files.isRegularFile(file))continue;
-                var item=JsonParser.parseString(Files.readString(file)).getAsJsonObject();item.remove("source");item.remove("snapshot");if(!item.has("runtime_revision")||item.get("runtime_revision").getAsInt()!=1)item.addProperty("status","outdated");found.add(item.get("id").getAsString());list.add(item);
+                var item=JsonParser.parseString(Files.readString(file)).getAsJsonObject();item.remove("source");item.remove("snapshot");if(!item.has("runtime_revision")||item.get("runtime_revision").getAsInt()!=profileRevision(t))item.addProperty("status","outdated");found.add(item.get("id").getAsString());list.add(item);
             }}
             for(String id:List.of("terrablender","bop","terralith","tectonic","terratonic","bop_terralith","bop_tectonic","combined"))if(!found.contains("supported-"+id)){
                 var item=new JsonObject();item.addProperty("id","supported-"+id);item.addProperty("name",id);item.addProperty("status","not prepared");item.addProperty("heap_mib",2048);list.add(item);
@@ -107,7 +109,7 @@ public final class PreviewRouter implements AutoCloseable {
         if(path.equals("catalog")){
             String profile=query.getOrDefault("profile","vanilla");
             if(profile.equals("vanilla"))return new Reply(200,metadata(t).getAsJsonObject("catalog"));
-            if(!t.loader.equals("neoforge"))throw new IllegalArgumentException("Modpack preview is not supported for Minecraft "+t.minecraft);
+            if(!supportsProfiles(t))throw new IllegalArgumentException("Modpack preview is not supported for Minecraft "+t.minecraft);
             String key=t.id+":"+profile;var cached=catalogs.get(key);
             Path manifest=t.root.resolve("build/preview-profiles").resolve(profile).resolve("profile.json");
             if(!profile.matches("(?:pack-[0-9a-f-]+|supported-[a-z_]+)"))throw new IllegalArgumentException("Invalid profile ID");
@@ -115,14 +117,14 @@ public final class PreviewRouter implements AutoCloseable {
             var response=forward(t,"catalog?profile="+URLEncoder.encode(profile,StandardCharsets.UTF_8),null,true);if(response.status==200)catalogs.put(key,response.body);return response;
         }
         if(path.startsWith("profiles/")){
-            if(!t.loader.equals("neoforge"))throw new IllegalArgumentException("Modpack preview is not supported for Minecraft "+t.minecraft);
+            if(!supportsProfiles(t))throw new IllegalArgumentException("Modpack preview is not supported for Minecraft "+t.minecraft);
             String suffix=query.containsKey("id")?"?id="+URLEncoder.encode(query.get("id"),StandardCharsets.UTF_8):"";
             var reply=forward(t,path+suffix,body,!Set.of("profiles/status","profiles/cancel").contains(path));
             if(path.equals("profiles/status")&&reply.body.has("catalog")&&reply.body.has("profile"))catalogs.put(t.id+":"+reply.body.getAsJsonObject("profile").get("id").getAsString(),reply.body.getAsJsonObject("catalog"));
             return reply;
         }
         if(body==null)throw new IllegalArgumentException("POST required");
-        if(!t.loader.equals("neoforge")&&!string(body,"profile","vanilla").equals("vanilla"))throw new IllegalArgumentException("Modpack preview is not supported for Minecraft "+t.minecraft);
+        if(!supportsProfiles(t)&&!string(body,"profile","vanilla").equals("vanilla"))throw new IllegalArgumentException("Modpack preview is not supported for Minecraft "+t.minecraft);
         if(path.equals("session")){
             var reply=forward(t,path,body,true);if(reply.status!=200)return reply;
             String backend=reply.body.get("session").getAsString(),handle=t.id+":"+backend;
