@@ -25,7 +25,8 @@ public final class IslandBiomeSource extends BiomeSource {
             BiomeSource.CODEC.fieldOf("delegate").forGetter(source -> source.delegate),
             Codec.STRING.optionalFieldOf("preset", DEFAULT_PRESET).forGetter(source -> source.presetName),
             Codec.intRange(1, 5).optionalFieldOf("generation_version", 1).forGetter(source -> source.generationVersion),
-            RegistryOps.retrieveGetter(Registries.BIOME)
+            RegistryOps.retrieveGetter(Registries.BIOME),
+            RegistryOps.retrieveGetter(Registries.DENSITY_FUNCTION)
     ).apply(instance, IslandBiomeSource::new));
 
     private static boolean registered;
@@ -34,10 +35,15 @@ public final class IslandBiomeSource extends BiomeSource {
     private final String presetName;
     private final int generationVersion;
     private final HolderGetter<Biome> biomeGetter;
+    private final HolderGetter<net.minecraft.world.level.levelgen.DensityFunction> densityGetter;
     private final GenerationBinding binding = new GenerationBinding();
     private int seaLevel=63;
 
     private IslandBiomeSource(BiomeSource delegate, String presetName, int generationVersion, HolderGetter<Biome> biomeGetter) {
+        this(delegate,presetName,generationVersion,biomeGetter,null);
+    }
+    private IslandBiomeSource(BiomeSource delegate,String presetName,int generationVersion,HolderGetter<Biome> biomeGetter,HolderGetter<net.minecraft.world.level.levelgen.DensityFunction> densityGetter){
+        this.densityGetter=densityGetter;
         this.delegate = delegate;
         this.presetName = presetName;
         this.generationVersion = generationVersion;
@@ -52,6 +58,8 @@ public final class IslandBiomeSource extends BiomeSource {
         return new IslandBiomeSource(delegate,file,version,biomes);
     }
 
+    public static IslandBiomeSource forPreset(BiomeSource delegate,String file,int version,HolderGetter<Biome> biomes,HolderGetter<net.minecraft.world.level.levelgen.DensityFunction> densities){return new IslandBiomeSource(delegate,file,version,biomes,densities);}
+    public net.minecraft.world.level.levelgen.NoiseGeneratorSettings compose(net.minecraft.world.level.levelgen.NoiseGeneratorSettings settings){return IslandNoiseComposition.compose(settings,densityGetter);}
     public static void register() {
         if (registered) {
             return;
@@ -61,7 +69,7 @@ public final class IslandBiomeSource extends BiomeSource {
         Registry.register(BuiltInRegistries.BIOME_SOURCE, ID, CODEC);
     }
 
-    public IslandBiomeSource withDelegate(BiomeSource value){return new IslandBiomeSource(value,presetName,generationVersion,biomeGetter);}
+    public IslandBiomeSource withDelegate(BiomeSource value){return new IslandBiomeSource(value,presetName,generationVersion,biomeGetter,densityGetter);}
     public BiomeSource delegate() { return delegate; }
     public int generationVersion() { return generationVersion; }
     public GenerationBinding binding() { return binding; }

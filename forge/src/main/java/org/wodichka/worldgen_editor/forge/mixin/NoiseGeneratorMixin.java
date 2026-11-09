@@ -19,7 +19,7 @@ public abstract class NoiseGeneratorMixin implements OriginalNoiseSettings {
     private void wge$compose(BiomeSource source,Holder<NoiseGeneratorSettings> original,CallbackInfo ci){
         wge$original=original;
         if(source instanceof IslandBiomeSource islands && islands.generationVersion()>=3)
-            settings=Holder.direct(IslandNoiseComposition.compose(original.value()));
+            settings=Holder.direct(islands.compose(original.value()));
     }
     public Holder<NoiseGeneratorSettings> wge$originalSettings(){return wge$original;}
     @Inject(method="codec",at=@At("HEAD"),cancellable=true)

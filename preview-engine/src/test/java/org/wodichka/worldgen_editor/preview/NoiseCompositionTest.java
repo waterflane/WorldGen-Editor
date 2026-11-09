@@ -8,6 +8,11 @@ final class NoiseCompositionTest {
         var access=PreviewWorld.bootstrap();var original=access.registryOrThrow(Registries.NOISE_SETTINGS).get(NoiseGeneratorSettings.OVERWORLD);var r=original.noiseRouter();
         var wrapped=new NoiseRouter(r.barrierNoise(),r.fluidLevelFloodednessNoise(),r.fluidLevelSpreadNoise(),r.lavaNoise(),r.temperature(),r.vegetation(),DensityFunctions.add(DensityFunctions.zero(),r.continents()),r.erosion(),DensityFunctions.add(DensityFunctions.zero(),r.depth()),r.ridges(),r.initialDensityWithoutJaggedness(),r.finalDensity(),r.veinToggle(),r.veinRidged(),r.veinGap());
         var settings=new NoiseGeneratorSettings(original.noiseSettings(),original.defaultBlock(),original.defaultFluid(),wrapped,original.surfaceRule(),original.spawnTarget(),original.seaLevel(),original.disableMobGeneration(),original.isAquifersEnabled(),original.oreVeinsEnabled(),original.useLegacyRandomSource());
+        // A decoding lookup creates missing forward references. Composing a non-Tectonic graph
+        // must leave its registry unchanged even when a writable decoding getter is supplied.
+        var densities=new net.minecraft.core.MappedRegistry<DensityFunction>(Registries.DENSITY_FUNCTION,com.mojang.serialization.Lifecycle.stable());
+        org.wodichka.worldgen_editor.world.IslandNoiseComposition.compose(settings,densities.createRegistrationLookup());
+        densities.freeze();
         var config=JsonParser.parseString("{\"generation_version\":5,\"entries\":[{\"x\":0,\"z\":0,\"radius\":512,\"coast\":{\"beach_width_blocks\":16,\"shallow_ocean_width_blocks\":128}}]}");
         var baseline=new PreviewWorld(config,2,5);var adapted=new PreviewWorld(config,2,5,access,null,settings,null);
         int checks=0;for(int x:new int[]{-16000,-513,-257,0,99,330,513,16000})for(int z:new int[]{-168,0,255}){

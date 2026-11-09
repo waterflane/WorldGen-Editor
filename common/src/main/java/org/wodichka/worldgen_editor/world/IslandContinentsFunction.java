@@ -12,7 +12,8 @@ import org.wodichka.worldgen_editor.Worldgen_editor;
 public final class IslandContinentsFunction implements DensityFunction {
     public static final ResourceLocation ID = new ResourceLocation(Worldgen_editor.MOD_ID, "island_continents");
     public static final MapCodec<IslandContinentsFunction> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-            DensityFunction.HOLDER_HELPER_CODEC.fieldOf("argument").forGetter(IslandContinentsFunction::delegate)
+            DensityFunction.HOLDER_HELPER_CODEC.fieldOf("argument").forGetter(IslandContinentsFunction::delegate),
+            com.mojang.serialization.Codec.BOOL.optionalFieldOf("modded_ocean",false).forGetter(f->f.moddedOcean)
     ).apply(instance, IslandContinentsFunction::new));
     public static final KeyDispatchDataCodec<IslandContinentsFunction> CODEC = KeyDispatchDataCodec.of(MAP_CODEC);
 
@@ -20,19 +21,22 @@ public final class IslandContinentsFunction implements DensityFunction {
 
     private final DensityFunction delegate;
     private final GenerationBinding binding;
+    private final boolean moddedOcean;
 
     public IslandContinentsFunction(DensityFunction delegate) {
-        this(delegate, new GenerationBinding());
+        this(delegate,false,new GenerationBinding());
     }
 
-    private IslandContinentsFunction(DensityFunction delegate, GenerationBinding binding) {
+    public IslandContinentsFunction(DensityFunction delegate,boolean moddedOcean){this(delegate,moddedOcean,new GenerationBinding());}
+    private IslandContinentsFunction(DensityFunction delegate,boolean moddedOcean, GenerationBinding binding) {
         this.delegate = delegate;
+        this.moddedOcean=moddedOcean;
         this.binding = binding;
     }
 
     public void bind(GenerationBinding value) { binding.attach(value); }
     public IslandContinentsFunction withBinding(GenerationBinding value) {
-        return new IslandContinentsFunction(delegate, value);
+        return new IslandContinentsFunction(delegate,moddedOcean,value);
     }
 
     public static void register() {
@@ -60,12 +64,12 @@ public final class IslandContinentsFunction implements DensityFunction {
     @Override
     public DensityFunction mapAll(Visitor visitor) {
         DensityFunction mapped = delegate.mapAll(visitor);
-        return visitor.apply(new IslandContinentsFunction(mapped, binding));
+        return visitor.apply(new IslandContinentsFunction(mapped,moddedOcean,binding));
     }
 
     @Override
     public double minValue() {
-        return Math.min(delegate.minValue(), -1.1D);
+        return Math.min(delegate.minValue()-(moddedOcean?.2:0), -1.1D);
     }
 
     @Override
@@ -89,6 +93,9 @@ public final class IslandContinentsFunction implements DensityFunction {
         var sample=mask.sampleInfo(context.blockX(),context.blockZ());
         double island=NaturalCoast.active(snapshot)?mask.geometry(context.blockX(),context.blockZ()):sample.value();
         double shaped=legacyShape(island,vanilla);
+        // A remapped climate channel can use the ordinary ocean range for high terrain shelves.
+        // Reach its deep-sea range continuously, without clipping final density or filling caves.
+        if(moddedOcean&&snapshot.generationVersion()>=3)shaped-=.2*(1-smoothstep(IslandTerrainHooks.FULL_OCEAN_MASK,IslandTerrainHooks.LAND_MASK,island));
         return NaturalCoast.active(snapshot)&&sample.coast()!=null?NaturalCoast.continents(shaped,sample.coast()):shaped;
     }
 

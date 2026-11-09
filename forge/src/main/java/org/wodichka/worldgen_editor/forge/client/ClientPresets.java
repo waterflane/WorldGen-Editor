@@ -55,7 +55,7 @@ public final class ClientPresets {
         var normal=registries.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.NORMAL).value().createWorldDimensions();
         var original=normal.overworld();
         if(!(original instanceof NoiseBasedChunkGenerator noise))throw new IllegalStateException("WGE requires a noise-based Overworld generator");
-        var source=IslandBiomeSource.forPreset(noise.getBiomeSource(),item.id(),item.generationVersion(),registries.lookupOrThrow(Registries.BIOME));
+        var source=IslandBiomeSource.forPreset(noise.getBiomeSource(),item.id(),item.generationVersion(),registries.lookupOrThrow(Registries.BIOME),registries.lookupOrThrow(Registries.DENSITY_FUNCTION));
         var settings=item.generationVersion()>=3?noise.generatorSettings():registries.registryOrThrow(Registries.NOISE_SETTINGS).getHolderOrThrow(
             net.minecraft.resources.ResourceKey.create(Registries.NOISE_SETTINGS,new ResourceLocation("worldgen_editor","island_overworld")));
         var dimensions=new HashMap<net.minecraft.resources.ResourceKey<LevelStem>,LevelStem>();normal.dimensions().entrySet().forEach(e->dimensions.put(e.getKey(),e.getValue()));var overworld=dimensions.get(LevelStem.OVERWORLD);
