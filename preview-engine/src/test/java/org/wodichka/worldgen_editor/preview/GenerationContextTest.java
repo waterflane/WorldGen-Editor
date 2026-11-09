@@ -12,6 +12,7 @@ public final class GenerationContextTest {
         ClimateSelectionTest.run(biomes);
         ClimateSelectionTest.nativeIsolation();
         ProfileImportTest.run();
+        NoiseCompositionTest.run();
         ResourceFingerprintTest.run();
         OutlineContextTest.run(biomes);
         CoastTransitionTest.run(biomes);

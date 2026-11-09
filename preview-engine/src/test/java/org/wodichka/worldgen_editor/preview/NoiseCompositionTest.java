@@ -1,0 +1,19 @@
+package org.wodichka.worldgen_editor.preview;
+import com.google.gson.JsonParser;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.levelgen.*;
+/** A router-only identity wrapper must not disconnect WGE from the terrain graph. */
+final class NoiseCompositionTest {
+    static void run()throws Exception {
+        var access=PreviewWorld.bootstrap();var original=access.registryOrThrow(Registries.NOISE_SETTINGS).get(NoiseGeneratorSettings.OVERWORLD);var r=original.noiseRouter();
+        var wrapped=new NoiseRouter(r.barrierNoise(),r.fluidLevelFloodednessNoise(),r.fluidLevelSpreadNoise(),r.lavaNoise(),r.temperature(),r.vegetation(),DensityFunctions.add(DensityFunctions.zero(),r.continents()),r.erosion(),DensityFunctions.add(DensityFunctions.zero(),r.depth()),r.ridges(),r.initialDensityWithoutJaggedness(),r.finalDensity(),r.veinToggle(),r.veinRidged(),r.veinGap());
+        var settings=new NoiseGeneratorSettings(original.noiseSettings(),original.defaultBlock(),original.defaultFluid(),wrapped,original.surfaceRule(),original.spawnTarget(),original.seaLevel(),original.disableMobGeneration(),original.isAquifersEnabled(),original.oreVeinsEnabled(),original.useLegacyRandomSource());
+        var config=JsonParser.parseString("{\"generation_version\":5,\"entries\":[{\"x\":0,\"z\":0,\"radius\":512,\"coast\":{\"beach_width_blocks\":16,\"shallow_ocean_width_blocks\":128}}]}");
+        var baseline=new PreviewWorld(config,2,5);var adapted=new PreviewWorld(config,2,5,access,null,settings,null);
+        int checks=0;for(int x:new int[]{-16000,-513,-257,0,99,330,513,16000})for(int z:new int[]{-168,0,255}){
+            int y=baseline.surfaceY(x,z);GenerationContextTest.check(adapted.surfaceY(x,z)==y,"Identity router wrapper changed terrain at "+x+","+z);
+            GenerationContextTest.check(adapted.biomeId(x,y,z).equals(baseline.biomeId(x,y,z)),"Identity router wrapper changed biome");checks++;
+        }
+        System.out.println("Router identity wrapper regression passed: "+checks+" exact columns");
+    }
+}
