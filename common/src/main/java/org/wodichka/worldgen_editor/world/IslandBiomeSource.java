@@ -61,6 +61,7 @@ public final class IslandBiomeSource extends BiomeSource {
         Registry.register(BuiltInRegistries.BIOME_SOURCE, ID, CODEC);
     }
 
+    public IslandBiomeSource withDelegate(BiomeSource value){return new IslandBiomeSource(value,presetName,generationVersion,biomeGetter);}
     public BiomeSource delegate() { return delegate; }
     public int generationVersion() { return generationVersion; }
     public GenerationBinding binding() { return binding; }
