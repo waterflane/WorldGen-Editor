@@ -50,7 +50,7 @@ public final class IslandNoiseComposition {
         // Registry decoding getters create forward references for missing keys. Never probe an absent mod.
         var tectonicContinents=tectonicTerrain[0]?named(densities,"tectonic:noise/raw_continents"):null;var tectonicIslands=tectonicTerrain[0]?named(densities,"tectonic:noise/raw_islands"):null;var tectonicDepth=tectonicTerrain[0]?named(densities,"tectonic:depth"):null;
         boolean[] usesTectonic={false};if(tectonicContinents!=null)router.mapAll(function->{if(matches(function,tectonicContinents))usesTectonic[0]=true;return function;});
-        final var continentalTargets=usesTectonic[0]?java.util.stream.Stream.of(tectonicContinents,tectonicIslands).filter(java.util.Objects::nonNull).toList():java.util.List.of(continents);
+        final var continentalTargets=usesTectonic[0]?java.util.stream.Stream.of(tectonicIslands,tectonicContinents).filter(java.util.Objects::nonNull).toList():java.util.List.of(continents);
         final DensityFunction depthTarget=usesTectonic[0]&&tectonicDepth!=null?tectonicDepth:canonical(router.depth()),ridges=router.ridges();
         int[] depthReplaced={0};
         // Match depth before inserting identity-bearing WGE functions into its children.
@@ -59,12 +59,17 @@ public final class IslandNoiseComposition {
             return function;
         });
         if(depthReplaced[0]==0&&depthTarget.minValue()!=depthTarget.maxValue())throw new IllegalArgumentException("Could not locate the pre-cave depth graph for WGE");
-        int[] replaced={0};
-        var mapped=withDepth.mapAll(function->{
-            if(continentalTargets.stream().anyMatch(target->matches(function,target))){replaced[0]++;return new IslandContinentsFunction(function instanceof DensityFunctions.HolderHolder holder?holder.function().value():function,moddedOcean);}
-            return function;
-        });
-        if(replaced[0]==0)throw new IllegalArgumentException("Could not locate the effective continentalness graph for WGE");
+        var mapped=withDepth;
+        // Tectonic raw_islands contains raw_continents. Wrap the outer target before
+        // rewriting its children, or their new WGE identities prevent an exact match.
+        for(var target:continentalTargets){
+            int[] replaced={0};
+            mapped=mapped.mapAll(function->{
+                if(matches(function,target)){replaced[0]++;return new IslandContinentsFunction(function instanceof DensityFunctions.HolderHolder holder?holder.function().value():function,moddedOcean);}
+                return function;
+            });
+            if(replaced[0]==0)throw new IllegalArgumentException("Could not locate the effective continentalness graph for WGE");
+        }
         var result=new NoiseRouter(mapped.barrierNoise(),mapped.fluidLevelFloodednessNoise(),mapped.fluidLevelSpreadNoise(),mapped.lavaNoise(),
             mapped.temperature(),mapped.vegetation(),mapped.continents(),mapped.erosion(),mapped.depth(),mapped.ridges(),
             new IslandCoastFunction(mapped.initialDensityWithoutJaggedness(),original.seaLevel()),
