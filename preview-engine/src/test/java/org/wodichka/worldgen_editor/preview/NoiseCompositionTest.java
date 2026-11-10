@@ -15,6 +15,16 @@ final class NoiseCompositionTest {
         densities.freeze();
         var config=JsonParser.parseString("{\"generation_version\":5,\"entries\":[{\"x\":0,\"z\":0,\"radius\":512,\"coast\":{\"beach_width_blocks\":16,\"shallow_ocean_width_blocks\":128}}]}");
         var baseline=new PreviewWorld(config,2,5);var adapted=new PreviewWorld(config,2,5,access,null,settings,null);
+        var binding=new org.wodichka.worldgen_editor.world.GenerationBinding();
+        config.getAsJsonObject().addProperty("enabled",true);
+        var parsed=org.wodichka.worldgen_editor.config.IslandConfigLoader.parse(config);
+        binding.set(new org.wodichka.worldgen_editor.world.GenerationContext(3,parsed,5,access.registryOrThrow(Registries.BIOME)));
+        var ocean=new org.wodichka.worldgen_editor.world.IslandContinentsFunction(DensityFunctions.constant(-1.4),true).withBinding(binding);
+        var seaPoint=new DensityFunction.SinglePointContext(-16000,63,0);
+        GenerationContextTest.check(Math.abs(ocean.compute(seaPoint)+.88)<1e-12,"Extreme modded continents entered Terralith's sky terrain branch");
+        var legacy=config.deepCopy().getAsJsonObject();legacy.getAsJsonArray("entries").get(0).getAsJsonObject().remove("coast");
+        binding.set(new org.wodichka.worldgen_editor.world.GenerationContext(3,org.wodichka.worldgen_editor.config.IslandConfigLoader.parse(legacy),2,access.registryOrThrow(Registries.BIOME)));
+        GenerationContextTest.check(ocean.compute(seaPoint)==-1.4,"Legacy modded ocean behavior changed");
         int checks=0;for(int x:new int[]{-16000,-513,-257,0,99,330,513,16000})for(int z:new int[]{-168,0,255}){
             int y=baseline.surfaceY(x,z);GenerationContextTest.check(adapted.surfaceY(x,z)==y,"Identity router wrapper changed terrain at "+x+","+z);
             GenerationContextTest.check(adapted.biomeId(x,y,z).equals(baseline.biomeId(x,y,z)),"Identity router wrapper changed biome");checks++;

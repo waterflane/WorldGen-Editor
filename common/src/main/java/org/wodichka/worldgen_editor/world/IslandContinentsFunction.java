@@ -69,7 +69,7 @@ public final class IslandContinentsFunction implements DensityFunction {
 
     @Override
     public double minValue() {
-        return Math.min(delegate.minValue()-(moddedOcean?.2:0), -1.1D);
+        return Math.min(delegate.minValue(), -1.1D);
     }
 
     @Override
@@ -93,9 +93,10 @@ public final class IslandContinentsFunction implements DensityFunction {
         var sample=mask.sampleInfo(context.blockX(),context.blockZ());
         double island=NaturalCoast.active(snapshot)?mask.geometry(context.blockX(),context.blockZ()):sample.value();
         double shaped=legacyShape(island,vanilla);
-        // A remapped climate channel can use the ordinary ocean range for high terrain shelves.
-        // Reach its deep-sea range continuously, without clipping final density or filling caves.
-        if(moddedOcean&&snapshot.generationVersion()>=3)shaped-=.2*(1-smoothstep(IslandTerrainHooks.FULL_OCEAN_MASK,IslandTerrainHooks.LAND_MASK,island));
+        // Terralith reserves extreme negative continents for unusual inland/sky terrain.
+        // Keep WGE water in the loaded generators' ordinary ocean range, fading to
+        // the untouched land input. Erosion, ridges and cave density remain native.
+        if(moddedOcean&&snapshot.generationVersion()>=3)shaped=lerp(shaped,Math.max(-.88,shaped),1-smoothstep(IslandTerrainHooks.FULL_OCEAN_MASK,IslandTerrainHooks.LAND_MASK,island));
         return NaturalCoast.active(snapshot)&&sample.coast()!=null?NaturalCoast.continents(shaped,sample.coast()):shaped;
     }
 
