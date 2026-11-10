@@ -3,8 +3,12 @@ from pathlib import Path
 import argparse,hashlib,json,shutil,time,urllib.request,urllib.error,zipfile
 ROOT=Path(__file__).resolve().parents[1]
 parser=argparse.ArgumentParser();parser.add_argument('--url',default='http://127.0.0.1:8890');args=parser.parse_args();BASE=args.url.rstrip('/')+'/api/'
+ROUTED=None
 def call(path,body=None):
-    url=BASE+path+('' if body is not None else ('&' if '?' in path else '?')+'target=forge-1.20.1')
+    global ROUTED
+    if ROUTED is None:
+        with urllib.request.urlopen(BASE+'info',timeout=30) as response:ROUTED=json.load(response)['protocol']==4
+    url=BASE+path+('' if body is not None or not ROUTED else ('&' if '?' in path else '?')+'target=forge-1.20.1')
     if body is not None:body={**body,'target':'forge-1.20.1'}
     request=urllib.request.Request(url,json.dumps(body).encode() if body is not None else None,{'Content-Type':'application/json'})
     with urllib.request.urlopen(request,timeout=200) as response:return json.load(response)
@@ -51,6 +55,7 @@ if __name__=='__main__':
     dependency=next(item for item in lock if item['project']=='terrablender');missing=source/'mods'/dependency['filename'];backup=missing.read_bytes();missing.unlink()
     failed=prepare({'profile':pid});assert failed['state']=='failed' and 'terrablender' in failed['error'].lower(),failed
     assert manifest.read_bytes()==saved,'Failed preparation replaced the working profile';missing.write_bytes(backup)
+    restored=call('session',{'profile':pid,'seed':'2','generation_version':5,'config':{'generation_version':5,'entries':[{'x':0,'z':0,'radius':512}]}});assert restored.get('session'),'The saved profile could not be reactivated after failure'
     job=call('profiles/prepare',{'profile':pid})['job'];started=time.perf_counter();call('profiles/cancel',{'job':job});cancelled=wait(job);cancel_ms=round((time.perf_counter()-started)*1000,2)
     assert cancelled['state']=='cancelled' and manifest.read_bytes()==saved,cancelled
     (source/'modrinth.index.json').write_text(json.dumps({'dependencies':{'minecraft':'1.21.1','neoforge':'21.1.0'}}),encoding='utf-8')

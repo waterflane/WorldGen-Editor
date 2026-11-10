@@ -136,7 +136,10 @@ public final class ProfileManager implements AutoCloseable {
         ForgeRuntimePreparation.prepare(root,snapshot,profile.get("forge").getAsString(),process->{synchronized(this){preparation=process;}},()->phase(state,"preparing runtime"));
         synchronized(this){preparation=null;}phase(state,"starting");
         Files.writeString(snapshot.resolve("profile.json"),JSON.toJson(profile));phase(state,"starting");
-        JsonObject catalog=start(profile,state);phase(state,"validating");profile.addProperty("runtime_fingerprint",catalog.get("resources").getAsString());profile.addProperty("status",catalog.get("accuracy").getAsString());profile.add("loaded_mods",catalog.get("mods"));
+        JsonObject catalog=start(profile,state);phase(state,"validating");
+        var loadedIds=new HashSet<String>();for(var item:catalog.getAsJsonArray("mods"))loadedIds.add(item.getAsJsonObject().get("id").getAsString());
+        for(var item:mods){var mod=item.getAsJsonObject();if(mod.has("id")&&!loadedIds.contains(mod.get("id").getAsString()))throw new IOException("Forge did not load imported mod "+mod.get("id").getAsString()+" ("+mod.get("file").getAsString()+")");}
+        profile.addProperty("runtime_fingerprint",catalog.get("resources").getAsString());profile.addProperty("status",catalog.get("accuracy").getAsString());profile.add("loaded_mods",catalog.get("mods"));
         // Commit only after the child exposes a valid catalog. A failed import cannot replace a saved profile.
         synchronized(state){
             if(state.has("cancelled"))throw new CancellationException("Profile preparation cancelled");
@@ -174,8 +177,15 @@ public final class ProfileManager implements AutoCloseable {
     static JsonObject modMetadata(Path file)throws IOException {
         var result=new JsonObject();result.addProperty("file",file.getFileName().toString());result.addProperty("sha256",hash(file,"SHA-256"));
         try(var jar=new ZipFile(file.toFile())){
-            var entry=jar.getEntry("META-INF/neoforge.mods.toml");if(entry==null)entry=jar.getEntry("META-INF/mods.toml");
-            if(entry==null){if(jar.getEntry("fabric.mod.json")!=null)throw new IOException("Fabric mod cannot load in Forge: "+file.getFileName());return result;}
+            var entry=jar.getEntry("META-INF/mods.toml");
+            if(entry==null){
+                if(jar.getEntry("META-INF/neoforge.mods.toml")!=null)throw new IOException("NeoForge mod cannot load in Forge: "+file.getFileName());
+                if(jar.getEntry("fabric.mod.json")!=null)throw new IOException("Fabric mod cannot load in Forge: "+file.getFileName());
+                var manifest=jar.getEntry("META-INF/MANIFEST.MF");String type=null;
+                if(manifest!=null)try(var input=jar.getInputStream(manifest)){type=new java.util.jar.Manifest(input).getMainAttributes().getValue("FMLModType");}
+                if(!Set.of("LIBRARY","GAMELIBRARY","LANGPROVIDER").contains(type==null?"":type))throw new IOException("No Forge mod metadata in "+file.getFileName()+"; datapacks belong in the datapacks directory");
+                return result;
+            }
             String toml=new String(jar.getInputStream(entry).readNBytes(1024*1024),StandardCharsets.UTF_8);
             var table=Pattern.compile("(?ms)^\\s*\\[\\[mods]]\\s*$(.*?)(?=^\\s*\\[|\\z)").matcher(toml);if(table.find())toml=table.group(1);
             var id=Pattern.compile("(?m)^\\s*modId\\s*=\\s*\"([^\"]+)\"").matcher(toml);if(id.find())result.addProperty("id",id.group(1));

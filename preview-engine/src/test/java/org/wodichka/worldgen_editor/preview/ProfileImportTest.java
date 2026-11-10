@@ -29,6 +29,7 @@ final class ProfileImportTest {
         GenerationContextTest.check(ProfileManager.hash(jar,"SHA-256").equals(before),"Nested extraction modified source jar");
         metadataVersions(root);
         metadataTables(root);
+        wrongLoaderJars(root);
         System.out.println("Profile copy, cancellation, identity and nested-library preservation passed");
     }
     private static void metadataVersions(Path root)throws Exception {
@@ -64,6 +65,17 @@ final class ProfileImportTest {
             Files.writeString(plain.resolve("modrinth.index.json"),metadataText);
             try{ProfileManager.detectVersion(plain);throw new AssertionError("Unsupported loader accepted");}catch(java.io.IOException expected){}
         }
+    }
+
+    private static void wrongLoaderJars(Path root)throws Exception {
+        Path neo=root.resolve("neoforge-only.jar");
+        try(var archive=new JarOutputStream(Files.newOutputStream(neo))){archive.putNextEntry(new JarEntry("META-INF/neoforge.mods.toml"));archive.write("[[mods]]\nmodId=\"wrong_loader\"\nversion=\"1.0\"\n".getBytes());archive.closeEntry();}
+        try{ProfileManager.modMetadata(neo);throw new AssertionError("NeoForge-only jar would be silently skipped by Forge");}catch(java.io.IOException expected){GenerationContextTest.check(expected.getMessage().contains("neoforge-only.jar"),"Wrong-loader error omitted the filename");}
+        Path unknown=root.resolve("unknown.jar");try(var archive=new JarOutputStream(Files.newOutputStream(unknown))){}
+        try{ProfileManager.modMetadata(unknown);throw new AssertionError("Unrecognized root jar accepted");}catch(java.io.IOException expected){}
+        Path library=root.resolve("library.jar");var manifest=new Manifest();manifest.getMainAttributes().putValue("Manifest-Version","1.0");manifest.getMainAttributes().putValue("FMLModType","GAMELIBRARY");
+        try(var archive=new JarOutputStream(Files.newOutputStream(library),manifest)){}
+        GenerationContextTest.check(!ProfileManager.modMetadata(library).has("id"),"A declared Forge library requires no mod ID");
     }
 
 }
