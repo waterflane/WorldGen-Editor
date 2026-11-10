@@ -20,7 +20,14 @@ function Read-WgeMetadata([string]$Path) {
         if (!$taskEntry) { return $null }
         $taskReader = [IO.StreamReader]::new($taskEntry.Open())
         try { $taskText = $taskReader.ReadToEnd() } finally { $taskReader.Dispose() }
-        if ($taskText -match '(?m)^\s*modId\s*=\s*"worldgen_editor"') { return $taskText }
+        $taskOwners = @([regex]::Matches($taskText, '(?ms)^\s*\[\[mods\]\]\s*$(.*?)(?=^\s*\[|\z)') | ForEach-Object {
+            $taskOwner = [regex]::Match($_.Groups[1].Value, '(?m)^\s*modId\s*=\s*"([^"]+)"')
+            if ($taskOwner.Success) { $taskOwner.Groups[1].Value }
+        })
+        if ($taskOwners -contains 'worldgen_editor') {
+            if (@($taskOwners | Where-Object { $_ -ne 'worldgen_editor' }).Count) { throw "Cannot replace a combined WGE/addon jar safely: $Path" }
+            return $taskText
+        }
     } finally { $taskZip.Dispose() }
     return $null
 }
