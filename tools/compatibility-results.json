@@ -1,342 +1,708 @@
 {
-  "terralith": {
-    "status": "passed",
-    "exit_code": 0,
-    "elapsed_seconds": 27.12,
-    "log": "build\\compat-terralith.log",
-    "checks": {
-      "profile": "terralith",
-      "generation_version": 3,
-      "climate_samples": 1572,
-      "biome_namespaces": [
-        "minecraft",
-        "terralith"
-      ],
-      "ocean_columns": 2,
-      "preview_biome_samples": 0,
-      "mismatches": 0,
-      "generator_codec_roundtrip": true,
-      "saved_settings_reload": true,
-      "underground_samples": 2423,
-      "noise_namespaces": [
-        "minecraft",
-        "terralith"
-      ],
-      "surface_rules_preserved": true,
-      "solid_land_columns": 43,
-      "cave_air_blocks": 42,
-      "actual_surface_blocks": [
-        "minecraft:gravel",
-        "minecraft:stone"
-      ]
-    }
-  },
-  "tectonic": {
-    "status": "passed",
-    "exit_code": 0,
-    "elapsed_seconds": 28.31,
-    "log": "build\\compat-tectonic.log",
-    "checks": {
-      "profile": "tectonic",
-      "generation_version": 3,
-      "climate_samples": 1572,
-      "biome_namespaces": [
-        "minecraft"
-      ],
-      "ocean_columns": 2,
-      "preview_biome_samples": 0,
-      "mismatches": 0,
-      "generator_codec_roundtrip": true,
-      "saved_settings_reload": true,
-      "underground_samples": 148,
-      "noise_namespaces": [
-        "minecraft",
-        "tectonic"
-      ],
-      "surface_rules_preserved": true,
-      "solid_land_columns": 6,
-      "cave_air_blocks": 43,
-      "actual_surface_blocks": []
-    }
-  },
-  "terratonic": {
-    "status": "passed",
-    "exit_code": 0,
-    "elapsed_seconds": 29.66,
-    "log": "build\\compat-terratonic.log",
-    "checks": {
-      "profile": "terratonic",
-      "generation_version": 3,
-      "climate_samples": 1572,
-      "biome_namespaces": [
-        "terralith",
-        "minecraft"
-      ],
-      "ocean_columns": 2,
-      "preview_biome_samples": 0,
-      "mismatches": 0,
-      "generator_codec_roundtrip": true,
-      "saved_settings_reload": true,
-      "underground_samples": 2065,
-      "noise_namespaces": [
-        "minecraft",
-        "tectonic",
-        "terralith"
-      ],
-      "surface_rules_preserved": true,
-      "solid_land_columns": 6,
-      "cave_air_blocks": 43,
-      "actual_surface_blocks": [
-        "minecraft:andesite",
-        "minecraft:gravel"
-      ]
-    }
-  },
-  "bop_terralith": {
-    "status": "passed",
-    "exit_code": 0,
-    "elapsed_seconds": 28.79,
-    "log": "build\\compat-bop_terralith.log",
-    "checks": {
-      "profile": "bop_terralith",
-      "generation_version": 3,
-      "climate_samples": 1572,
-      "biome_namespaces": [
-        "terralith",
-        "minecraft",
-        "biomesoplenty"
-      ],
-      "ocean_columns": 2,
-      "preview_biome_samples": 0,
-      "mismatches": 0,
-      "generator_codec_roundtrip": true,
-      "saved_settings_reload": true,
-      "underground_samples": 853,
-      "noise_namespaces": [
-        "minecraft",
-        "terralith"
-      ],
-      "surface_rules_preserved": true,
-      "solid_land_columns": 43,
-      "cave_air_blocks": 42,
-      "actual_surface_blocks": [
-        "biomesoplenty:jacaranda_leaves",
-        "biomesoplenty:snowblossom_leaves",
-        "minecraft:clay",
-        "minecraft:dirt",
-        "minecraft:grass_block",
-        "minecraft:gravel",
-        "minecraft:sand",
-        "minecraft:stone"
-      ]
-    }
-  },
-  "bop_tectonic": {
-    "status": "passed",
-    "exit_code": 0,
-    "elapsed_seconds": 29.71,
-    "log": "build\\compat-bop_tectonic.log",
-    "checks": {
-      "profile": "bop_tectonic",
-      "generation_version": 3,
-      "climate_samples": 1572,
-      "biome_namespaces": [
-        "minecraft",
-        "biomesoplenty"
-      ],
-      "ocean_columns": 2,
-      "preview_biome_samples": 0,
-      "mismatches": 0,
-      "generator_codec_roundtrip": true,
-      "saved_settings_reload": true,
-      "underground_samples": 30,
-      "noise_namespaces": [
-        "minecraft",
-        "tectonic"
-      ],
-      "surface_rules_preserved": true,
-      "solid_land_columns": 6,
-      "cave_air_blocks": 43,
-      "actual_surface_blocks": [
-        "biomesoplenty:spider_egg",
-        "minecraft:coal_ore",
-        "minecraft:gravel",
-        "minecraft:stone"
-      ]
-    }
-  },
-  "combined": {
-    "status": "passed",
-    "exit_code": 0,
-    "elapsed_seconds": 30.93,
-    "log": "build\\compat-combined.log",
-    "checks": {
-      "profile": "combined",
-      "generation_version": 3,
-      "climate_samples": 1572,
-      "biome_namespaces": [
-        "terralith",
-        "minecraft",
-        "biomesoplenty"
-      ],
-      "ocean_columns": 2,
-      "preview_biome_samples": 0,
-      "mismatches": 0,
-      "generator_codec_roundtrip": true,
-      "saved_settings_reload": true,
-      "underground_samples": 715,
-      "noise_namespaces": [
-        "minecraft",
-        "tectonic",
-        "terralith"
-      ],
-      "surface_rules_preserved": true,
-      "solid_land_columns": 6,
-      "cave_air_blocks": 43,
-      "actual_surface_blocks": [
-        "minecraft:coal_ore",
-        "minecraft:grass_block",
-        "minecraft:gravel",
-        "minecraft:stone",
-        "minecraft:stone_slab"
-      ]
-    }
-  },
-  "vanilla": {
-    "status": "passed",
-    "exit_code": 0,
-    "elapsed_seconds": 27.45,
-    "log": "build\\compat-vanilla.log",
-    "checks": {
-      "profile": "vanilla",
-      "generation_version": 3,
-      "climate_samples": 1572,
-      "biome_namespaces": [
-        "minecraft"
-      ],
-      "ocean_columns": 2,
-      "preview_biome_samples": 84,
-      "mismatches": 0,
-      "generator_codec_roundtrip": true,
-      "saved_settings_reload": true,
-      "underground_samples": 259,
-      "noise_namespaces": [
-        "minecraft"
-      ],
-      "surface_rules_preserved": true,
-      "solid_land_columns": 57,
-      "cave_air_blocks": 43,
-      "actual_surface_blocks": []
-    }
-  },
-  "painted": {
-    "status": "passed",
-    "exit_code": 0,
-    "elapsed_seconds": 25.94,
-    "log": "build\\compat-painted.log",
-    "checks": {
-      "profile": "painted",
-      "generation_version": 3,
-      "climate_samples": 9,
-      "biome_namespaces": [
-        "minecraft"
-      ],
-      "ocean_columns": 2,
-      "preview_biome_samples": 84,
-      "mismatches": 0,
-      "generator_codec_roundtrip": true,
-      "saved_settings_reload": true,
-      "underground_samples": 1,
-      "noise_namespaces": [
-        "minecraft"
-      ],
-      "surface_rules_preserved": true,
-      "solid_land_columns": 23,
-      "cave_air_blocks": 43,
-      "actual_surface_blocks": []
-    }
-  },
   "terrablender": {
     "status": "passed",
-    "exit_code": 0,
-    "elapsed_seconds": 26.9,
-    "log": "build\\compat-terrablender.log",
-    "checks": {
-      "profile": "terrablender",
-      "generation_version": 3,
-      "climate_samples": 1572,
-      "biome_namespaces": [
-        "minecraft"
-      ],
-      "ocean_columns": 2,
-      "preview_biome_samples": 0,
-      "mismatches": 0,
-      "generator_codec_roundtrip": true,
-      "saved_settings_reload": true,
-      "underground_samples": 259,
-      "noise_namespaces": [
-        "minecraft"
-      ],
-      "surface_rules_preserved": true,
-      "solid_land_columns": 57,
-      "cave_air_blocks": 43,
-      "actual_surface_blocks": []
-    }
+    "minecraft": "1.20.1",
+    "forge": "47.4.20",
+    "release_sha256": "d4ff7dc9d674492135540fc591d862638dfc34350d197fb3a8d2ccb548520e2d",
+    "cases": [
+      {
+        "seed": "2",
+        "geometry": "procedural",
+        "generation_version": 5,
+        "run": "build\\forge-compatibility\\terrablender-1794250696485317700",
+        "phase": "recheck",
+        "snapshot_preserved": true,
+        "comparison": {
+          "resources": "forge-1.20.1-preview-1-5907f8af717862c84b8c847b2e9698ff656e50eab2d5aa099bfc76258db649ac",
+          "biome_samples": 228,
+          "base_height_samples": 57,
+          "climate_samples": 60,
+          "mismatches": 0
+        },
+        "quality": {
+          "biome_namespaces": [
+            "minecraft"
+          ],
+          "noise_namespaces": [
+            "minecraft"
+          ],
+          "actual_surface_blocks": [],
+          "underground_samples": 389,
+          "solid_land_columns": 37,
+          "cave_air_blocks": 12434,
+          "surface_rules_preserved": true,
+          "saved_settings_reload": true
+        }
+      },
+      {
+        "seed": "3",
+        "geometry": "outlined",
+        "generation_version": 5,
+        "run": "build\\forge-compatibility\\terrablender-1794251314238005800",
+        "phase": "recheck",
+        "snapshot_preserved": true,
+        "comparison": {
+          "resources": "forge-1.20.1-preview-1-5907f8af717862c84b8c847b2e9698ff656e50eab2d5aa099bfc76258db649ac",
+          "biome_samples": 228,
+          "base_height_samples": 57,
+          "climate_samples": 60,
+          "mismatches": 0
+        },
+        "quality": {
+          "biome_namespaces": [
+            "minecraft"
+          ],
+          "noise_namespaces": [
+            "minecraft"
+          ],
+          "actual_surface_blocks": [],
+          "underground_samples": 354,
+          "solid_land_columns": 31,
+          "cave_air_blocks": 8940,
+          "surface_rules_preserved": true,
+          "saved_settings_reload": true
+        }
+      }
+    ]
   },
   "bop": {
     "status": "passed",
-    "exit_code": 0,
-    "elapsed_seconds": 27.87,
-    "log": "build\\compat-bop.log",
-    "checks": {
-      "profile": "bop",
-      "generation_version": 3,
-      "climate_samples": 1572,
-      "biome_namespaces": [
-        "minecraft",
-        "biomesoplenty"
-      ],
-      "ocean_columns": 2,
-      "preview_biome_samples": 0,
-      "mismatches": 0,
-      "generator_codec_roundtrip": true,
-      "saved_settings_reload": true,
-      "underground_samples": 99,
-      "noise_namespaces": [
-        "minecraft"
-      ],
-      "surface_rules_preserved": true,
-      "solid_land_columns": 57,
-      "cave_air_blocks": 43,
-      "actual_surface_blocks": [
-        "minecraft:dirt",
-        "minecraft:gravel"
-      ]
-    }
+    "minecraft": "1.20.1",
+    "forge": "47.4.20",
+    "release_sha256": "d4ff7dc9d674492135540fc591d862638dfc34350d197fb3a8d2ccb548520e2d",
+    "cases": [
+      {
+        "seed": "2",
+        "geometry": "procedural",
+        "generation_version": 5,
+        "run": "build\\forge-compatibility\\bop-1794250858187670100",
+        "phase": "recheck",
+        "snapshot_preserved": true,
+        "comparison": {
+          "resources": "forge-1.20.1-preview-1-50f95cd948d31bbb544674c17362e6acce233b0eab4f1801e826a34db2c13c90",
+          "biome_samples": 228,
+          "base_height_samples": 57,
+          "climate_samples": 120,
+          "mismatches": 0
+        },
+        "quality": {
+          "biome_namespaces": [
+            "minecraft",
+            "biomesoplenty"
+          ],
+          "noise_namespaces": [
+            "minecraft"
+          ],
+          "actual_surface_blocks": [
+            "minecraft:grass_block",
+            "minecraft:oak_leaves",
+            "minecraft:sand"
+          ],
+          "underground_samples": 112,
+          "solid_land_columns": 37,
+          "cave_air_blocks": 12552,
+          "surface_rules_preserved": true,
+          "saved_settings_reload": true
+        }
+      },
+      {
+        "seed": "3",
+        "geometry": "outlined",
+        "generation_version": 5,
+        "run": "build\\forge-compatibility\\bop-1794251459852800200",
+        "phase": "recheck",
+        "snapshot_preserved": true,
+        "comparison": {
+          "resources": "forge-1.20.1-preview-1-50f95cd948d31bbb544674c17362e6acce233b0eab4f1801e826a34db2c13c90",
+          "biome_samples": 228,
+          "base_height_samples": 57,
+          "climate_samples": 120,
+          "mismatches": 0
+        },
+        "quality": {
+          "biome_namespaces": [
+            "minecraft",
+            "biomesoplenty"
+          ],
+          "noise_namespaces": [
+            "minecraft"
+          ],
+          "actual_surface_blocks": [
+            "minecraft:gravel"
+          ],
+          "underground_samples": 105,
+          "solid_land_columns": 31,
+          "cave_air_blocks": 9079,
+          "surface_rules_preserved": true,
+          "saved_settings_reload": true
+        }
+      }
+    ]
   },
-  "disabled": {
+  "terralith": {
     "status": "passed",
-    "exit_code": 0,
-    "elapsed_seconds": 26.21,
-    "log": "build\\compat-disabled.log",
-    "checks": {
-      "profile": "disabled",
-      "generation_version": 3,
-      "climate_samples": 0,
-      "biome_namespaces": [],
-      "ocean_columns": 0,
-      "preview_biome_samples": 84,
-      "mismatches": 0,
-      "generator_codec_roundtrip": true,
-      "saved_settings_reload": true,
-      "underground_samples": 0,
-      "noise_namespaces": [
-        "minecraft"
-      ],
-      "surface_rules_preserved": true,
-      "solid_land_columns": 0,
-      "cave_air_blocks": 0,
-      "actual_surface_blocks": []
-    }
+    "minecraft": "1.20.1",
+    "forge": "47.4.20",
+    "release_sha256": "d4ff7dc9d674492135540fc591d862638dfc34350d197fb3a8d2ccb548520e2d",
+    "cases": [
+      {
+        "seed": "2",
+        "geometry": "procedural",
+        "generation_version": 5,
+        "run": "build\\forge-compatibility\\terralith-1794318220807853700",
+        "phase": "recheck",
+        "snapshot_preserved": true,
+        "comparison": {
+          "resources": "forge-1.20.1-preview-1-3b037137a7925c02aa6a9c2813bb77777c5a62b287e21e917205a80db6269976",
+          "biome_samples": 228,
+          "base_height_samples": 57,
+          "climate_samples": 96,
+          "mismatches": 0
+        },
+        "quality": {
+          "biome_namespaces": [
+            "minecraft",
+            "terralith"
+          ],
+          "noise_namespaces": [
+            "minecraft",
+            "terralith"
+          ],
+          "actual_surface_blocks": [
+            "minecraft:acacia_leaves",
+            "minecraft:grass_block",
+            "minecraft:moss_block",
+            "minecraft:oak_leaves",
+            "minecraft:red_sand"
+          ],
+          "underground_samples": 2656,
+          "solid_land_columns": 40,
+          "cave_air_blocks": 18087,
+          "surface_rules_preserved": true,
+          "saved_settings_reload": true
+        }
+      },
+      {
+        "seed": "3",
+        "geometry": "outlined",
+        "generation_version": 5,
+        "run": "build\\forge-compatibility\\terralith-1794318191221452900",
+        "phase": "recheck",
+        "snapshot_preserved": true,
+        "comparison": {
+          "resources": "forge-1.20.1-preview-1-3b037137a7925c02aa6a9c2813bb77777c5a62b287e21e917205a80db6269976",
+          "biome_samples": 228,
+          "base_height_samples": 57,
+          "climate_samples": 96,
+          "mismatches": 0
+        },
+        "quality": {
+          "biome_namespaces": [
+            "minecraft",
+            "terralith"
+          ],
+          "noise_namespaces": [
+            "minecraft",
+            "terralith"
+          ],
+          "actual_surface_blocks": [
+            "minecraft:ice",
+            "minecraft:red_sand",
+            "minecraft:red_sandstone",
+            "minecraft:snow_block"
+          ],
+          "underground_samples": 2328,
+          "solid_land_columns": 40,
+          "cave_air_blocks": 3030,
+          "surface_rules_preserved": true,
+          "saved_settings_reload": true
+        }
+      }
+    ]
+  },
+  "tectonic": {
+    "status": "passed",
+    "minecraft": "1.20.1",
+    "forge": "47.4.20",
+    "release_sha256": "d4ff7dc9d674492135540fc591d862638dfc34350d197fb3a8d2ccb548520e2d",
+    "cases": [
+      {
+        "seed": "2",
+        "geometry": "procedural",
+        "generation_version": 5,
+        "run": "build\\forge-compatibility\\tectonic-1794319326150164100",
+        "phase": "recheck",
+        "snapshot_preserved": true,
+        "comparison": {
+          "resources": "forge-1.20.1-preview-1-25317cb431bd7f1a8ec90235f49ab0fecddfdf48103f91bc593290b300d1abf3",
+          "biome_samples": 228,
+          "base_height_samples": 57,
+          "climate_samples": 60,
+          "mismatches": 0
+        },
+        "quality": {
+          "biome_namespaces": [
+            "minecraft"
+          ],
+          "noise_namespaces": [
+            "minecraft",
+            "tectonic"
+          ],
+          "actual_surface_blocks": [],
+          "underground_samples": 401,
+          "solid_land_columns": 43,
+          "cave_air_blocks": 9400,
+          "surface_rules_preserved": true,
+          "saved_settings_reload": true
+        }
+      },
+      {
+        "seed": "3",
+        "geometry": "outlined",
+        "generation_version": 5,
+        "run": "build\\forge-compatibility\\tectonic-1794319594272923400",
+        "phase": "create and reopen",
+        "snapshot_preserved": true,
+        "comparison": {
+          "resources": "forge-1.20.1-preview-1-25317cb431bd7f1a8ec90235f49ab0fecddfdf48103f91bc593290b300d1abf3",
+          "biome_samples": 228,
+          "base_height_samples": 57,
+          "climate_samples": 60,
+          "mismatches": 0
+        },
+        "quality": {
+          "biome_namespaces": [
+            "minecraft"
+          ],
+          "noise_namespaces": [
+            "minecraft",
+            "tectonic"
+          ],
+          "actual_surface_blocks": [],
+          "underground_samples": 357,
+          "solid_land_columns": 40,
+          "cave_air_blocks": 1651,
+          "surface_rules_preserved": true,
+          "saved_settings_reload": true
+        }
+      }
+    ]
+  },
+  "terratonic": {
+    "status": "passed",
+    "minecraft": "1.20.1",
+    "forge": "47.4.20",
+    "release_sha256": "d4ff7dc9d674492135540fc591d862638dfc34350d197fb3a8d2ccb548520e2d",
+    "cases": [
+      {
+        "seed": "2",
+        "geometry": "procedural",
+        "generation_version": 5,
+        "run": "build\\forge-compatibility\\terratonic-1794319468698229400",
+        "phase": "recheck",
+        "snapshot_preserved": true,
+        "comparison": {
+          "resources": "forge-1.20.1-preview-1-106baa9cad175b3d5bd4f67923368f4a9b3ea83b4e5b018f7fddc4d2ae10a582",
+          "biome_samples": 228,
+          "base_height_samples": 57,
+          "climate_samples": 96,
+          "mismatches": 0
+        },
+        "quality": {
+          "biome_namespaces": [
+            "minecraft",
+            "terralith"
+          ],
+          "noise_namespaces": [
+            "minecraft",
+            "tectonic",
+            "terralith"
+          ],
+          "actual_surface_blocks": [
+            "minecraft:gravel",
+            "minecraft:iron_ore",
+            "minecraft:stone",
+            "minecraft:stone_slab"
+          ],
+          "underground_samples": 2710,
+          "solid_land_columns": 41,
+          "cave_air_blocks": 14095,
+          "surface_rules_preserved": true,
+          "saved_settings_reload": true
+        }
+      },
+      {
+        "seed": "3",
+        "geometry": "outlined",
+        "generation_version": 5,
+        "run": "build\\forge-compatibility\\terratonic-1794319738252678000",
+        "phase": "create and reopen",
+        "snapshot_preserved": true,
+        "comparison": {
+          "resources": "forge-1.20.1-preview-1-106baa9cad175b3d5bd4f67923368f4a9b3ea83b4e5b018f7fddc4d2ae10a582",
+          "biome_samples": 228,
+          "base_height_samples": 57,
+          "climate_samples": 96,
+          "mismatches": 0
+        },
+        "quality": {
+          "biome_namespaces": [
+            "terralith",
+            "minecraft"
+          ],
+          "noise_namespaces": [
+            "minecraft",
+            "tectonic",
+            "terralith"
+          ],
+          "actual_surface_blocks": [
+            "minecraft:grass_block",
+            "minecraft:gravel",
+            "minecraft:light_gray_terracotta",
+            "minecraft:snow_block",
+            "minecraft:terracotta",
+            "minecraft:tuff",
+            "minecraft:white_terracotta"
+          ],
+          "underground_samples": 1985,
+          "solid_land_columns": 40,
+          "cave_air_blocks": 2326,
+          "surface_rules_preserved": true,
+          "saved_settings_reload": true
+        }
+      }
+    ]
+  },
+  "bop_terralith": {
+    "status": "passed",
+    "minecraft": "1.20.1",
+    "forge": "47.4.20",
+    "release_sha256": "d4ff7dc9d674492135540fc591d862638dfc34350d197fb3a8d2ccb548520e2d",
+    "cases": [
+      {
+        "seed": "2",
+        "geometry": "procedural",
+        "generation_version": 5,
+        "run": "build\\forge-compatibility\\bop_terralith-1794320232213922900",
+        "phase": "create and reopen",
+        "snapshot_preserved": true,
+        "comparison": {
+          "resources": "forge-1.20.1-preview-1-e56af06e0c7a64258aa6375f6e78d27ce98cce08a09e3b75aafa00127e93a1ed",
+          "biome_samples": 228,
+          "base_height_samples": 57,
+          "climate_samples": 156,
+          "mismatches": 0
+        },
+        "quality": {
+          "biome_namespaces": [
+            "minecraft",
+            "terralith",
+            "biomesoplenty"
+          ],
+          "noise_namespaces": [
+            "minecraft",
+            "terralith"
+          ],
+          "actual_surface_blocks": [
+            "minecraft:brown_terracotta",
+            "minecraft:dirt",
+            "minecraft:grass_block",
+            "minecraft:oak_leaves",
+            "minecraft:sand",
+            "minecraft:terracotta"
+          ],
+          "underground_samples": 744,
+          "solid_land_columns": 40,
+          "cave_air_blocks": 16832,
+          "surface_rules_preserved": true,
+          "saved_settings_reload": true
+        }
+      },
+      {
+        "seed": "3",
+        "geometry": "outlined",
+        "generation_version": 5,
+        "run": "build\\forge-compatibility\\bop_terralith-1794318600515072000",
+        "phase": "recheck",
+        "snapshot_preserved": true,
+        "comparison": {
+          "resources": "forge-1.20.1-preview-1-e56af06e0c7a64258aa6375f6e78d27ce98cce08a09e3b75aafa00127e93a1ed",
+          "biome_samples": 228,
+          "base_height_samples": 57,
+          "climate_samples": 156,
+          "mismatches": 0
+        },
+        "quality": {
+          "biome_namespaces": [
+            "terralith",
+            "minecraft",
+            "biomesoplenty"
+          ],
+          "noise_namespaces": [
+            "minecraft",
+            "terralith"
+          ],
+          "actual_surface_blocks": [
+            "minecraft:black_terracotta",
+            "minecraft:gravel",
+            "minecraft:red_sand",
+            "minecraft:snow_block",
+            "minecraft:terracotta"
+          ],
+          "underground_samples": 816,
+          "solid_land_columns": 40,
+          "cave_air_blocks": 3082,
+          "surface_rules_preserved": true,
+          "saved_settings_reload": true
+        }
+      }
+    ]
+  },
+  "bop_tectonic": {
+    "status": "passed",
+    "minecraft": "1.20.1",
+    "forge": "47.4.20",
+    "release_sha256": "d4ff7dc9d674492135540fc591d862638dfc34350d197fb3a8d2ccb548520e2d",
+    "cases": [
+      {
+        "seed": "2",
+        "geometry": "procedural",
+        "generation_version": 5,
+        "run": "build\\forge-compatibility\\bop_tectonic-1794319637150479700",
+        "phase": "create and reopen",
+        "snapshot_preserved": true,
+        "comparison": {
+          "resources": "forge-1.20.1-preview-1-019bb5c8a3a98d4a7148f675ac411f9afb3bfce1ec12739d110e130c8d38c37d",
+          "biome_samples": 228,
+          "base_height_samples": 57,
+          "climate_samples": 120,
+          "mismatches": 0
+        },
+        "quality": {
+          "biome_namespaces": [
+            "minecraft",
+            "biomesoplenty"
+          ],
+          "noise_namespaces": [
+            "minecraft",
+            "tectonic"
+          ],
+          "actual_surface_blocks": [
+            "biomesoplenty:orange_sand",
+            "biomesoplenty:orange_sandstone"
+          ],
+          "underground_samples": 134,
+          "solid_land_columns": 43,
+          "cave_air_blocks": 9483,
+          "surface_rules_preserved": true,
+          "saved_settings_reload": true
+        }
+      },
+      {
+        "seed": "3",
+        "geometry": "outlined",
+        "generation_version": 5,
+        "run": "build\\forge-compatibility\\bop_tectonic-1794319946577626000",
+        "phase": "create and reopen",
+        "snapshot_preserved": true,
+        "comparison": {
+          "resources": "forge-1.20.1-preview-1-019bb5c8a3a98d4a7148f675ac411f9afb3bfce1ec12739d110e130c8d38c37d",
+          "biome_samples": 228,
+          "base_height_samples": 57,
+          "climate_samples": 120,
+          "mismatches": 0
+        },
+        "quality": {
+          "biome_namespaces": [
+            "minecraft",
+            "biomesoplenty"
+          ],
+          "noise_namespaces": [
+            "minecraft",
+            "tectonic"
+          ],
+          "actual_surface_blocks": [
+            "biomesoplenty:dead_leaves",
+            "minecraft:grass_block",
+            "minecraft:mud",
+            "minecraft:podzol"
+          ],
+          "underground_samples": 145,
+          "solid_land_columns": 40,
+          "cave_air_blocks": 1652,
+          "surface_rules_preserved": true,
+          "saved_settings_reload": true
+        }
+      }
+    ]
+  },
+  "combined": {
+    "status": "passed",
+    "minecraft": "1.20.1",
+    "forge": "47.4.20",
+    "release_sha256": "d4ff7dc9d674492135540fc591d862638dfc34350d197fb3a8d2ccb548520e2d",
+    "cases": [
+      {
+        "seed": "2",
+        "geometry": "procedural",
+        "generation_version": 5,
+        "run": "build\\forge-compatibility\\combined-1794319817159547800",
+        "phase": "create and reopen",
+        "snapshot_preserved": true,
+        "comparison": {
+          "resources": "forge-1.20.1-preview-1-4c999d28629e0b0430cdf787a3bd9b0a931dc1ade3d0234843a98181a1522bae",
+          "biome_samples": 228,
+          "base_height_samples": 57,
+          "climate_samples": 156,
+          "mismatches": 0
+        },
+        "quality": {
+          "biome_namespaces": [
+            "minecraft",
+            "terralith",
+            "biomesoplenty"
+          ],
+          "noise_namespaces": [
+            "minecraft",
+            "tectonic",
+            "terralith"
+          ],
+          "actual_surface_blocks": [
+            "minecraft:acacia_leaves",
+            "minecraft:grass_block",
+            "minecraft:moss_block",
+            "minecraft:oak_leaves",
+            "minecraft:sand"
+          ],
+          "underground_samples": 772,
+          "solid_land_columns": 41,
+          "cave_air_blocks": 13475,
+          "surface_rules_preserved": true,
+          "saved_settings_reload": true
+        }
+      },
+      {
+        "seed": "3",
+        "geometry": "outlined",
+        "generation_version": 5,
+        "run": "build\\forge-compatibility\\combined-1794320137054760400",
+        "phase": "create and reopen",
+        "snapshot_preserved": true,
+        "comparison": {
+          "resources": "forge-1.20.1-preview-1-4c999d28629e0b0430cdf787a3bd9b0a931dc1ade3d0234843a98181a1522bae",
+          "biome_samples": 228,
+          "base_height_samples": 57,
+          "climate_samples": 156,
+          "mismatches": 0
+        },
+        "quality": {
+          "biome_namespaces": [
+            "minecraft",
+            "terralith",
+            "biomesoplenty"
+          ],
+          "noise_namespaces": [
+            "minecraft",
+            "tectonic",
+            "terralith"
+          ],
+          "actual_surface_blocks": [
+            "biomesoplenty:red_maple_leaves",
+            "minecraft:cobblestone",
+            "minecraft:grass_block",
+            "minecraft:mossy_cobblestone",
+            "minecraft:red_sand",
+            "minecraft:snow_block"
+          ],
+          "underground_samples": 762,
+          "solid_land_columns": 40,
+          "cave_air_blocks": 2414,
+          "surface_rules_preserved": true,
+          "saved_settings_reload": true
+        }
+      },
+      {
+        "seed": "4",
+        "geometry": "painted",
+        "generation_version": 3,
+        "run": "build\\forge-compatibility\\combined-1794320349962260100",
+        "phase": "create and reopen",
+        "snapshot_preserved": true,
+        "comparison": {
+          "resources": "forge-1.20.1-preview-1-4c999d28629e0b0430cdf787a3bd9b0a931dc1ade3d0234843a98181a1522bae",
+          "biome_samples": 228,
+          "base_height_samples": 57,
+          "climate_samples": 0,
+          "mismatches": 0
+        },
+        "quality": {
+          "biome_namespaces": [
+            "minecraft",
+            "terralith",
+            "biomesoplenty"
+          ],
+          "noise_namespaces": [
+            "minecraft",
+            "tectonic",
+            "terralith"
+          ],
+          "actual_surface_blocks": [
+            "minecraft:clay",
+            "minecraft:coal_ore",
+            "minecraft:dirt",
+            "minecraft:grass_block",
+            "minecraft:gravel",
+            "minecraft:iron_ore",
+            "minecraft:stone"
+          ],
+          "underground_samples": 709,
+          "solid_land_columns": 40,
+          "cave_air_blocks": 22201,
+          "surface_rules_preserved": true,
+          "saved_settings_reload": true
+        }
+      },
+      {
+        "seed": "4",
+        "geometry": "outlined",
+        "generation_version": 4,
+        "run": "build\\forge-compatibility\\combined-1794320477305163700",
+        "phase": "create and reopen",
+        "snapshot_preserved": true,
+        "comparison": {
+          "resources": "forge-1.20.1-preview-1-4c999d28629e0b0430cdf787a3bd9b0a931dc1ade3d0234843a98181a1522bae",
+          "biome_samples": 228,
+          "base_height_samples": 57,
+          "climate_samples": 0,
+          "mismatches": 0
+        },
+        "quality": {
+          "biome_namespaces": [
+            "minecraft",
+            "terralith",
+            "biomesoplenty"
+          ],
+          "noise_namespaces": [
+            "minecraft",
+            "tectonic",
+            "terralith"
+          ],
+          "actual_surface_blocks": [
+            "biomesoplenty:fir_leaves",
+            "minecraft:dirt",
+            "minecraft:grass_block",
+            "minecraft:podzol",
+            "minecraft:spruce_leaves",
+            "minecraft:stone",
+            "minecraft:tuff"
+          ],
+          "underground_samples": 506,
+          "solid_land_columns": 41,
+          "cave_air_blocks": 95,
+          "surface_rules_preserved": true,
+          "saved_settings_reload": true
+        }
+      }
+    ]
   }
 }
