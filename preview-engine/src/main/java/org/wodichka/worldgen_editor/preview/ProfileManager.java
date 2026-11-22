@@ -112,7 +112,7 @@ public final class ProfileManager implements AutoCloseable {
             if(modId.equals("worldgen_editor")||metadata.has("client_only")||CLIENT.contains(modId)){
                 metadata.addProperty("reason",modId.equals("worldgen_editor")?"Replaced by current WGE runtime":"Client-only mod");excluded.add(metadata);Files.delete(file);
             }else mods.add(metadata);
-        }}profile.add("mods",mods);profile.add("excluded",excluded);profile.addProperty("minecraft","1.21.1");profile.addProperty("wge_version","0.4.0");
+        }}profile.add("mods",mods);profile.add("excluded",excluded);profile.addProperty("minecraft","1.21.1");profile.addProperty("wge_version","0.4.0-b1");
         // Hash effective inputs after exclusions, before build artifacts are introduced.
         var digest=MessageDigest.getInstance("SHA-256");digest.update("preview-launcher-1".getBytes(StandardCharsets.UTF_8));try(var paths=Files.walk(snapshot)){for(var file:paths.filter(Files::isRegularFile).sorted().toList()){
             digest.update(snapshot.relativize(file).toString().replace('\\','/').getBytes(StandardCharsets.UTF_8));digest.update(HexFormat.of().parseHex(hash(file,"SHA-256")));
