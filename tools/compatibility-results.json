@@ -9,7 +9,6 @@
         "seed": "2",
         "geometry": "procedural",
         "generation_version": 5,
-        "run": "build\\forge-compatibility\\terrablender-1794250696485317700",
         "phase": "recheck",
         "snapshot_preserved": true,
         "comparison": {
@@ -38,7 +37,6 @@
         "seed": "3",
         "geometry": "outlined",
         "generation_version": 5,
-        "run": "build\\forge-compatibility\\terrablender-1794251314238005800",
         "phase": "recheck",
         "snapshot_preserved": true,
         "comparison": {
@@ -75,7 +73,6 @@
         "seed": "2",
         "geometry": "procedural",
         "generation_version": 5,
-        "run": "build\\forge-compatibility\\bop-1794250858187670100",
         "phase": "recheck",
         "snapshot_preserved": true,
         "comparison": {
@@ -109,7 +106,6 @@
         "seed": "3",
         "geometry": "outlined",
         "generation_version": 5,
-        "run": "build\\forge-compatibility\\bop-1794251459852800200",
         "phase": "recheck",
         "snapshot_preserved": true,
         "comparison": {
@@ -149,7 +145,6 @@
         "seed": "2",
         "geometry": "procedural",
         "generation_version": 5,
-        "run": "build\\forge-compatibility\\terralith-1794318220807853700",
         "phase": "recheck",
         "snapshot_preserved": true,
         "comparison": {
@@ -186,7 +181,6 @@
         "seed": "3",
         "geometry": "outlined",
         "generation_version": 5,
-        "run": "build\\forge-compatibility\\terralith-1794318191221452900",
         "phase": "recheck",
         "snapshot_preserved": true,
         "comparison": {
@@ -230,7 +224,6 @@
         "seed": "2",
         "geometry": "procedural",
         "generation_version": 5,
-        "run": "build\\forge-compatibility\\tectonic-1794319326150164100",
         "phase": "recheck",
         "snapshot_preserved": true,
         "comparison": {
@@ -260,7 +253,6 @@
         "seed": "3",
         "geometry": "outlined",
         "generation_version": 5,
-        "run": "build\\forge-compatibility\\tectonic-1794319594272923400",
         "phase": "create and reopen",
         "snapshot_preserved": true,
         "comparison": {
@@ -298,7 +290,6 @@
         "seed": "2",
         "geometry": "procedural",
         "generation_version": 5,
-        "run": "build\\forge-compatibility\\terratonic-1794319468698229400",
         "phase": "recheck",
         "snapshot_preserved": true,
         "comparison": {
@@ -335,7 +326,6 @@
         "seed": "3",
         "geometry": "outlined",
         "generation_version": 5,
-        "run": "build\\forge-compatibility\\terratonic-1794319738252678000",
         "phase": "create and reopen",
         "snapshot_preserved": true,
         "comparison": {
@@ -383,7 +373,6 @@
         "seed": "2",
         "geometry": "procedural",
         "generation_version": 5,
-        "run": "build\\forge-compatibility\\bop_terralith-1794320232213922900",
         "phase": "create and reopen",
         "snapshot_preserved": true,
         "comparison": {
@@ -422,7 +411,6 @@
         "seed": "3",
         "geometry": "outlined",
         "generation_version": 5,
-        "run": "build\\forge-compatibility\\bop_terralith-1794318600515072000",
         "phase": "recheck",
         "snapshot_preserved": true,
         "comparison": {
@@ -468,7 +456,6 @@
         "seed": "2",
         "geometry": "procedural",
         "generation_version": 5,
-        "run": "build\\forge-compatibility\\bop_tectonic-1794319637150479700",
         "phase": "create and reopen",
         "snapshot_preserved": true,
         "comparison": {
@@ -502,7 +489,6 @@
         "seed": "3",
         "geometry": "outlined",
         "generation_version": 5,
-        "run": "build\\forge-compatibility\\bop_tectonic-1794319946577626000",
         "phase": "create and reopen",
         "snapshot_preserved": true,
         "comparison": {
@@ -546,7 +532,6 @@
         "seed": "2",
         "geometry": "procedural",
         "generation_version": 5,
-        "run": "build\\forge-compatibility\\combined-1794319817159547800",
         "phase": "create and reopen",
         "snapshot_preserved": true,
         "comparison": {
@@ -585,7 +570,6 @@
         "seed": "3",
         "geometry": "outlined",
         "generation_version": 5,
-        "run": "build\\forge-compatibility\\combined-1794320137054760400",
         "phase": "create and reopen",
         "snapshot_preserved": true,
         "comparison": {
@@ -625,7 +609,6 @@
         "seed": "4",
         "geometry": "painted",
         "generation_version": 3,
-        "run": "build\\forge-compatibility\\combined-1794320349962260100",
         "phase": "create and reopen",
         "snapshot_preserved": true,
         "comparison": {
@@ -666,7 +649,6 @@
         "seed": "4",
         "geometry": "outlined",
         "generation_version": 4,
-        "run": "build\\forge-compatibility\\combined-1794320477305163700",
         "phase": "create and reopen",
         "snapshot_preserved": true,
         "comparison": {

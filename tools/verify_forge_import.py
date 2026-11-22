@@ -25,7 +25,7 @@ if __name__=='__main__':
     source=ROOT/'build/forge-import-fixtures'/str(time.time_ns());(source/'mods').mkdir(parents=True)
     lock=json.loads((ROOT/'tools/compatibility-lock.json').read_text(encoding='utf-8'))
     for artifact in lock:shutil.copyfile(ROOT/'forge/build/compatibility-libs'/artifact['filename'],source/'mods'/artifact['filename'])
-    shutil.copyfile(ROOT/'forge/build/libs/worldgen-editor-forge-0.4.0.jar',source/'mods/imported-wge.jar')
+    shutil.copyfile(ROOT/'forge/build/libs/worldgen-editor-forge-0.4.0-b1.jar',source/'mods/imported-wge.jar')
     with zipfile.ZipFile(source/'mods/client-only.jar','w') as archive:archive.writestr('META-INF/mods.toml','modLoader="javafml"\n[[mods]]\nmodId="oculus"\nversion="1.0"\n')
     (source/'modrinth.index.json').write_text(json.dumps({'dependencies':{'minecraft':'1.20.1','forge':'47.4.20'}}),encoding='utf-8')
     for directory in ['config','defaultconfigs','kubejs','scripts','openloader','global_packs','paxi','moonlight-global-datapacks','saves','server-resource-packs']:

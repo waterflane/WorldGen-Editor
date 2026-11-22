@@ -14,14 +14,14 @@ def proof(row,profile,resources):
     assert result['cave_air_blocks']>0 and result['ocean_columns']==2 and result['solid_land_columns']>0,profile
     seed=next(line.partition('=')[2] for line in (ROOT/row['run']/'server.properties').read_text(encoding='utf-8').splitlines() if line.startswith('level-seed='))
     assert seed==row['seed'],(seed,row['seed'])
-    return {'seed':seed,'geometry':row['geometry'],'generation_version':result['generation_version'],'run':row['run'],'phase':'recheck' if 'recheck' in row else 'create and reopen','snapshot_preserved':True,'comparison':comparison,'quality':{key:result[key] for key in ['biome_namespaces','noise_namespaces','actual_surface_blocks','underground_samples','solid_land_columns','cave_air_blocks','surface_rules_preserved','saved_settings_reload']}}
+    return {'seed':seed,'geometry':row['geometry'],'generation_version':result['generation_version'],'phase':'recheck' if 'recheck' in row else 'create and reopen','snapshot_preserved':True,'comparison':comparison,'quality':{key:result[key] for key in ['biome_namespaces','noise_namespaces','actual_surface_blocks','underground_samples','solid_land_columns','cave_air_blocks','surface_rules_preserved','saved_settings_reload']}}
 if __name__=='__main__':
     parser=argparse.ArgumentParser();parser.add_argument('--site',type=Path,default=Path(os.environ.get('WGE_PREVIEW_SITE',ROOT.parent/'WorldGen Editor Preview')));args=parser.parse_args()
     api=read('build/forge-preview-checks.json');matrix2=read('build/forge-parity-2-g5-procedural-results.json');matrix2.update(read('build/forge-unaffected-seed2.json'));matrix2.update(read('build/forge-expanded-points.json'))
     matrix3=read('build/forge-parity-3-g5-outlined-results.json');matrix3.update(read('build/forge-unaffected-seed3.json'))
-    wge=sha('forge/build/libs/worldgen-editor-forge-0.4.0.jar');helper=sha('forge/build/libs/worldgen-editor-forge-0.4.0-preview-runtime.jar')
-    assert wge==sha('release/worldgen-editor-forge-1.20.1-0.4.0.jar'),'Release and tested jars differ'
-    report={'schema':2,'minecraft':'1.20.1','loader':'forge','loader_version':'47.4.20','java':17,'mod_version':'0.4.0','protocol':4,'release_sha256':wge,'runtime_sha256':helper,'scope':{'world_presets':['minecraft:normal'],'preview':['block-refined biomes','base surface heights'],'finished_chunk_controls':True,'structures_in_preview':False,'decorations_in_preview':False},'profiles':{}}
+    wge=sha('forge/build/libs/worldgen-editor-forge-0.4.0-b1.jar');helper=sha('forge/build/libs/worldgen-editor-forge-0.4.0-b1-preview-runtime.jar')
+    assert wge==sha('release/worldgen-editor-forge-1.20.1-0.4.0-b1.jar'),'Release and tested jars differ'
+    report={'schema':2,'minecraft':'1.20.1','loader':'forge','loader_version':'47.4.20','java':17,'mod_version':'0.4.0-b1','protocol':4,'release_sha256':wge,'runtime_sha256':helper,'scope':{'world_presets':['minecraft:normal'],'preview':['block-refined biomes','base surface heights'],'finished_chunk_controls':True,'structures_in_preview':False,'decorations_in_preview':False},'profiles':{}}
     compatibility={}
     for name in PROFILES:
         manifest=read('build/preview-profiles/supported-'+name+'/profile.json');assert manifest['wge_sha256']==wge and manifest['preview_runtime_sha256']==helper,name
@@ -37,6 +37,7 @@ if __name__=='__main__':
     perf=read('build/forge-performance-verification.json');assert perf['first_coarse_tile_ms']<1000 and max(perf['cancellation_ms'])<100 and perf['heap_limit_mib']==2048
     browser=read('build/forge-modded-browser-verification.json');assert not browser['page_errors'] and not browser['interaction_long_tasks']
     deployment=read('build/forge-deployment-verification.json');assert all(deployment.values())
+    imported.pop('profile', None)
     report.update(import_checks=imported,wrong_loader_rejected=True,performance=perf,browser_checks=browser,deployment_checks=deployment)
     palette=json.loads(args.site.joinpath('biome-palette.json').read_text(encoding='utf-8'))
     coverage={}

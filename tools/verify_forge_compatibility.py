@@ -21,7 +21,7 @@ def prepare(profile):
     mods=run/'mods';mods.mkdir()
     for artifact in LOCK:
         if artifact['project'] in SETS[profile]:shutil.copyfile(ROOT/'forge/build/compatibility-libs'/artifact['filename'],mods/artifact['filename'])
-    for filename in ['worldgen-editor-forge-0.4.0.jar','worldgen-editor-forge-0.4.0-compatibility.jar']:shutil.copyfile(ROOT/'forge/build/libs'/filename,mods/filename)
+    for filename in ['worldgen-editor-forge-0.4.0-b1.jar','worldgen-editor-forge-0.4.0-b1-compatibility.jar']:shutil.copyfile(ROOT/'forge/build/libs'/filename,mods/filename)
     config={'generation_version':5,'name':'Forge compatibility','enabled':True,'entries':[{'x':0,'z':0,'radius':6200,'coast':{'beach_width_blocks':16,'shallow_ocean_width_blocks':128}},{'type':'ocean','x':2800,'z':1800,'radius':300}]}
     if args.geometry=='outlined':
         cases=json.loads((ROOT/'common/src/test/resources/island-outlines.json').read_text(encoding='utf-8'))
@@ -76,7 +76,7 @@ if __name__=='__main__':
             assert len(args.profiles)==1,'Reopening requires exactly one profile'
             run=(ROOT/args.reopen_run).resolve();assert run.is_relative_to((ROOT/'build/forge-compatibility').resolve()),'Only disposable compatibility worlds may be reopened'
             assert run.name.startswith(profile+'-') and (run/'world/level.dat').is_file(),'Mismatched compatibility fixture'
-            for filename in ['worldgen-editor-forge-0.4.0.jar','worldgen-editor-forge-0.4.0-compatibility.jar']:shutil.copyfile(ROOT/'forge/build/libs'/filename,run/'mods'/filename)
+            for filename in ['worldgen-editor-forge-0.4.0-b1.jar','worldgen-editor-forge-0.4.0-b1-compatibility.jar']:shutil.copyfile(ROOT/'forge/build/libs'/filename,run/'mods'/filename)
             snapshot=run/'world/worldgen_editor/worldgen_editor.json';saved=snapshot.read_bytes();reopened=boot(run,profile,'rechecked');assert snapshot.read_bytes()==saved,'Pinned configuration changed'
             results[profile]={'status':'passed','run':str(run.relative_to(ROOT)),'seed':args.seed,'geometry':args.geometry,'recheck':reopened,'snapshot_preserved':True};report.write_text(json.dumps(results,indent=2)+'\n',encoding='utf-8');continue
         run,preset=prepare(profile);print('START '+profile+' '+str(run),flush=True)
