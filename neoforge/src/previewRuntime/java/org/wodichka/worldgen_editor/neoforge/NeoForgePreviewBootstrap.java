@@ -19,7 +19,7 @@ import java.util.*;
 /** Prepared development runtime only; never packaged in the released mod. */
 public final class NeoForgePreviewBootstrap {
     private static boolean verified(Path site,String fingerprint){
-        try{var report=JsonParser.parseString(Files.readString(site.resolveSibling("WorldGen Editor").resolve("tools/modded-preview-verification.json"))).getAsJsonObject();
+        try{var report=JsonParser.parseString(Files.readString(Path.of(System.getProperty("wge.preview.modRoot",site.resolveSibling("WorldGen Editor").toString())).resolve("tools/modded-preview-verification.json"))).getAsJsonObject();
             return report.getAsJsonObject("profiles").entrySet().stream().anyMatch(e->e.getValue().getAsJsonObject().get("resources").getAsString().equals(fingerprint)&&e.getValue().getAsJsonObject().get("status").getAsString().equals("verified"));
         }catch(Exception unavailable){return false;}
     }

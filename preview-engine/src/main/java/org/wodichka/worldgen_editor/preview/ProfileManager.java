@@ -227,7 +227,7 @@ public final class ProfileManager implements AutoCloseable {
         try(var socket=new java.net.ServerSocket(0,0,InetAddress.getLoopbackAddress())){childPort=socket.getLocalPort();}
         var command=new ArrayList<String>();for(var arg:launch.getAsJsonArray("command"))command.add(arg.getAsString());
         int mainIndex=command.indexOf(launch.get("main_class").getAsString());if(mainIndex<0)throw new IOException("Unsupported prepared launch command");
-        command.addAll(mainIndex,List.of("-Xmx"+profile.get("heap_mib").getAsInt()+"m","-Dwge.preview.port="+childPort,"-Dwge.preview.site="+site,"-Dwge.preview.fingerprint="+profile.get("fingerprint").getAsString()));
+        command.addAll(mainIndex,List.of("-Xmx"+profile.get("heap_mib").getAsInt()+"m","-Dwge.preview.port="+childPort,"-Dwge.preview.site="+site,"-Dwge.preview.modRoot="+root,"-Dwge.preview.fingerprint="+profile.get("fingerprint").getAsString()));
         Path run=snapshot.resolve("run");Files.createDirectories(run);for(String dir:ROOTS){if(dir.equals("mods"))continue;Path input=snapshot.resolve(dir);if(Files.isDirectory(input))copyIfMissing(input,run.resolve(dir));}
         Path packs=snapshot.resolve("datapacks");if(Files.isDirectory(packs))copyIfMissing(packs,run.resolve("world/datapacks"));
         Path argumentFile=snapshot.resolve("runtime/start.args");
