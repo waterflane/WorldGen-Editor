@@ -261,10 +261,14 @@ public final class IslandBiomeRules {
         }
 
         ClimateBand configured = configuredClimateBand(source);
-        if (generationVersion >= 2 && isRiver(delegate) && !isExcluded(delegate, source)) {
+        if ((generationVersion >= 2 || configured != null) && isRiver(delegate) && !isExcluded(delegate, source)) {
             Holder<Biome> river = delegate;
             if (delegate.is(Biomes.RIVER) || delegate.is(Biomes.FROZEN_RIVER)) {
                 river = configured == null ? delegate : configured == ClimateBand.COLD ? frozenRiverBiome : riverBiome;
+            }
+            if (configured != null && !delegate.is(Biomes.RIVER) && !delegate.is(Biomes.FROZEN_RIVER)) {
+                if (configured != ClimateBand.COLD && isColdBiome(delegate)) river = riverBiome;
+                else if (configured == ClimateBand.COLD && isWarmBiome(delegate)) river = frozenRiverBiome;
             }
             if (!isExcluded(river, source)) return river;
         }
@@ -523,6 +527,7 @@ public final class IslandBiomeRules {
     }
 
     private boolean matchesLandClimate(Holder<Biome> biome, ClimateBand climate) {
+        if (catalog.special(biome)) return false;
         return switch (climate) {
             case COLD -> isColdBiome(biome);
             case WARM -> isWarmBiome(biome) && !isColdBiome(biome);

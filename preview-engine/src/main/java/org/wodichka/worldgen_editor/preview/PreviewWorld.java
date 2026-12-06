@@ -83,7 +83,7 @@ public final class PreviewWorld {
                         digest.update(input.readAllBytes());
                     }
                 }
-                resourceFingerprint="minecraft-1.21.1-wge-5-climate-1-ocean-temperature-1-outline-1-coast-3-"+HexFormat.of().formatHex(digest.digest());
+                resourceFingerprint="minecraft-1.21.1-wge-5-climate-2-ocean-temperature-1-outline-1-coast-3-"+HexFormat.of().formatHex(digest.digest());
             } catch(Exception error){throw new IllegalStateException("Could not fingerprint worldgen resources",error);}
         }
         return registries;
