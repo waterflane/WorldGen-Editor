@@ -25,15 +25,26 @@ public final class BiomeClimateCatalog {
     }
     private static boolean convention(Holder<Biome> b,String name){return tagged(b,"c:"+name)||tagged(b,"forge:"+name)||tagged(b,"c:"+name.substring(3));}
     private static boolean eligible(Holder<Biome> b){
-        return !Set.of("minecraft:lush_caves","minecraft:dripstone_caves","minecraft:deep_dark").contains(id(b))
+        return !Set.of("minecraft:lush_caves","minecraft:dripstone_caves","minecraft:deep_dark", "minecraft:river", "minecraft:frozen_river",
+                "minecraft:beach", "minecraft:snowy_beach", "minecraft:stony_shore",
+                "minecraft:ocean", "minecraft:deep_ocean", "minecraft:frozen_ocean",
+                "minecraft:deep_frozen_ocean", "minecraft:cold_ocean", "minecraft:deep_cold_ocean",
+                "minecraft:lukewarm_ocean", "minecraft:deep_lukewarm_ocean", "minecraft:warm_ocean").contains(id(b))
                 && !convention(b,"is_underground") && !convention(b,"is_cave") && !tagged(b,"minecraft:is_nether")&&!tagged(b,"minecraft:is_end")&&!tagged(b,"minecraft:is_ocean") && !convention(b,"is_ocean") && !convention(b,"is_river")
                 && !tagged(b,"minecraft:is_river") && !tagged(b,"minecraft:is_beach") && !convention(b,"is_beach")
                 && !tagged(b,"terralith:caves") && !tagged(b,"c:caves");
     }
     public List<Holder<Biome>> surface(){return surface;}
     public List<Holder<Biome>> candidates(IslandTemperature choice){return surface.stream().filter(b->matches(b,choice)).toList();}
+    public boolean special(Holder<Biome> biome) {
+        return Arrays.stream(IslandTemperature.values()).filter(IslandTemperature::special)
+                .anyMatch(choice -> matches(biome, choice));
+    }
     public boolean matches(Holder<Biome> b,IslandTemperature choice){
         if(!surfaceSet.contains(b))return false;
+        if (choice == IslandTemperature.COLD || choice == IslandTemperature.TEMPERATE || choice == IslandTemperature.WARM) {
+            if (special(b)) return false;
+        }
         String id=id(b);
         return switch(choice){
             case STANDARD,NATURAL->true;

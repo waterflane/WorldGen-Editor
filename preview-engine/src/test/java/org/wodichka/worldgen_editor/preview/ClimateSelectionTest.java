@@ -24,8 +24,30 @@ final class ClimateSelectionTest {
     static void run(Registry<Biome> biomes)throws Exception {
         var json=JsonParser.parseString("{\"enabled\":true,\"generation_version\":5,\"temperature\":\"minecraft:mushroom\",\"entries\":[{\"x\":0,\"z\":0,\"radius\":500}]}").getAsJsonObject();
         var catalog=new BiomeClimateCatalog(biomes);
+        for (var temperature : java.util.List.of(IslandTemperature.COLD, IslandTemperature.TEMPERATE, IslandTemperature.WARM)) {
+            for (var special : catalog.candidates(IslandTemperature.MUSHROOM))
+                GenerationContextTest.check(!catalog.matches(special, temperature), "Special biome leaked into " + temperature);
+            for (var river : java.util.List.of(Biomes.RIVER, Biomes.FROZEN_RIVER))
+                GenerationContextTest.check(!catalog.candidates(temperature).contains(biomes.getHolderOrThrow(river)), "River leaked into land candidates");
+        }
+
         for(var cave:java.util.List.of(Biomes.LUSH_CAVES,Biomes.DRIPSTONE_CAVES,Biomes.DEEP_DARK))
             GenerationContextTest.check(!catalog.candidates(IslandTemperature.NATURAL).contains(biomes.getHolderOrThrow(cave)),"Forge cave tags leaked an underground biome into surface candidates");
+        for (int version = 1; version <= 5; version++) {
+            for (String temperature : java.util.List.of("warm", "temperate", "cold")) {
+                var preset = JsonParser.parseString("{\"enabled\":true,\"entries\":[{\"x\":0,\"z\":0,\"radius\":500,\"temperature\":\"" + temperature + "\"}]}");
+                var context = new GenerationContext(2, IslandConfigLoader.parse(preset), version, biomes);
+                var land = context.mask().sampleInfo(0, 0).landSource();
+                for (var input : java.util.List.of(Biomes.MUSHROOM_FIELDS, Biomes.OCEAN)) {
+                    var result = context.biomeRules().landBiome(1, land, biomes.getHolderOrThrow(input), 0, 0);
+                    GenerationContextTest.check(!result.is(Biomes.MUSHROOM_FIELDS), "Legacy special climate leak " + version);
+                }
+                if (version >= 2) {
+                    var river = context.biomeRules().landBiome(1, land, biomes.getHolderOrThrow(Biomes.FROZEN_RIVER), 0, 0);
+                    GenerationContextTest.check(river.is(temperature.equals("cold") ? Biomes.FROZEN_RIVER : Biomes.RIVER), "River climate mismatch " + version);
+                }
+            }
+        }
         var config=PresetDocument.parse(json).config();
         GenerationContextTest.check(config.equals(IslandConfigLoader.parse(IslandConfigLoader.toJson(config))),"Climate settings roundtrip");
         var ctx=new GenerationContext(2,config,5,biomes);var rules=ctx.biomeRules();var source=ctx.mask().sampleInfo(0,0).landSource();

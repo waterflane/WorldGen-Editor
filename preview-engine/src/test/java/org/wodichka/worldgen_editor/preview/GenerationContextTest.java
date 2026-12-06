@@ -152,7 +152,12 @@ public final class GenerationContextTest {
                 var info=snapshot.mask().sampleInfo(0,0).landSource();var delegate=biomes.getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME,new net.minecraft.resources.ResourceLocation(row.get("delegate").getAsString())));
                 int x=row.get("x").getAsInt(),z=row.get("z").getAsInt();double mask=row.get("mask").getAsDouble();
                 var land=snapshot.biomeRules().landBiome(mask,info,delegate,x,z);var sea=snapshot.biomeRules().oceanBiome(mask,info,delegate,x,z);
-                check(land.unwrapKey().orElseThrow().location().toString().equals(row.get("land").getAsString()),"legacy land biome changed");
+                String expectedLand = row.get("land").getAsString();
+                // Explicit temperature now normalizes rivers in generation 1 as well.
+                String temperature = row.get("temperature").getAsString();
+                if (!temperature.equals("standard") && (delegate.is(Biomes.RIVER) || delegate.is(Biomes.FROZEN_RIVER)))
+                    expectedLand = temperature.equals("cold") ? "minecraft:frozen_river" : "minecraft:river";
+                check(land.unwrapKey().orElseThrow().location().toString().equals(expectedLand),"legacy land biome changed: " + row + " actual=" + land);
                 // The approved ocean fix applies to old versions too. Keep historical fixtures intact:
                 // only unconfigured oceans intentionally stop inheriting the delegate's climate.
                 String expectedOcean=row.get("temperature").getAsString().equals("standard")
