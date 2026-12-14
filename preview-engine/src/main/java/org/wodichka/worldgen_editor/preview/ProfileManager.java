@@ -35,6 +35,7 @@ public final class ProfileManager implements AutoCloseable {
     private final Map<String,JsonObject> jobs=new ConcurrentHashMap<>();
     private final Map<String,String> remoteSessions=Collections.synchronizedMap(new LinkedHashMap<>());
     private volatile JFileChooser activePicker;
+    private volatile Process activePickerProcess;
     private volatile Process child;private String activeId,activeSnapshot;private JsonObject activeCatalog;private int childPort;private volatile Process preparation;
     public ProfileManager(Path site)throws IOException {
         this.site=site;root=Path.of(System.getProperty("wge.preview.modRoot",site.resolveSibling("WorldGen Editor").toString())).toAbsolutePath().normalize();
@@ -52,7 +53,7 @@ public final class ProfileManager implements AutoCloseable {
             var request=PreviewServer.read(e);var state=jobs.get(request.get("job").getAsString());
             boolean cancelled=false;
             if(state!=null)synchronized(state){if(!Set.of("ready","failed","cancelled").contains(state.get("state").getAsString())){state.addProperty("cancelled",true);state.addProperty("state","cancelled");cancelled=true;}}
-            if(cancelled){SwingUtilities.invokeLater(()->{var picker=activePicker;if(picker!=null)picker.cancelSelection();});if(preparation!=null)preparation.descendants().forEach(ProcessHandle::destroy);if(preparation!=null)preparation.destroy();}
+            if(cancelled){SwingUtilities.invokeLater(()->{var picker=activePicker;if(picker!=null)picker.cancelSelection();});var pickerProc=activePickerProcess;if(pickerProc!=null){pickerProc.descendants().forEach(ProcessHandle::destroy);pickerProc.destroy();}if(preparation!=null)preparation.descendants().forEach(ProcessHandle::destroy);if(preparation!=null)preparation.destroy();}
             return new JsonObject();
         }));
     }
@@ -86,7 +87,7 @@ public final class ProfileManager implements AutoCloseable {
         if(!locked&&!requested.isEmpty()){
             old=manifest(requested);source=Path.of(old.get("source").getAsString());
         }else if(!locked&&request.has("path"))source=Path.of(request.get("path").getAsString());
-        else if(!locked){final Path[] selected={null};SwingUtilities.invokeAndWait(()->{var picker=new JFileChooser();activePicker=picker;picker.setDialogTitle("Import Minecraft modpack");picker.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);if(picker.showOpenDialog(null)==JFileChooser.APPROVE_OPTION)selected[0]=picker.getSelectedFile().toPath();activePicker=null;});source=selected[0];if(source==null)throw new CancellationException("Import cancelled");}
+        else if(!locked){source=selectModpackDirectory(state);}
         int heap=request.has("heap_mib")?request.get("heap_mib").getAsInt():old!=null?old.get("heap_mib").getAsInt():2048;
         if(heap<512||heap>16384||request.has("heap_mib")&&request.get("heap_mib").getAsDouble()!=heap)throw new IllegalArgumentException("Heap must be an integer from 512 to 16384 MiB");
         phase(state,"copying");String id=locked?requested:old!=null?requested:"pack-"+UUID.randomUUID();
@@ -103,10 +104,18 @@ public final class ProfileManager implements AutoCloseable {
                 Files.copy(file,snapshot.resolve("mods").resolve(file.getFileName()));
             }profile.addProperty("name",key.equals("combined")?"All supported mods":key.replace('_',' '));profile.addProperty("neoforge","21.1.230");
         }else{
-            source=source.toRealPath();if(!Files.isDirectory(source.resolve("mods")))throw new IllegalArgumentException("Select a Minecraft instance folder containing mods");
-            profile.addProperty("source",source.toString());profile.addProperty("name",source.getFileName().toString());profile.addProperty("neoforge",detectVersion(source));
-            long[] limits={0,0};for(String folder:ROOTS){Path dir=source.resolve(folder);if(Files.isDirectory(dir,LinkOption.NOFOLLOW_LINKS))copyTree(dir,snapshot.resolve(folder),limits,state);}
+            ResolvedSource resolved=resolveSource(source);
+            profile.addProperty("source",resolved.root().toString());
+            profile.addProperty("name",resolved.name());
+            profile.addProperty("neoforge",resolved.modsOnly()?"21.1.230":detectVersion(resolved.root()));
+            long[] limits={0,0};
+            if(resolved.modsOnly()){
+                copyTree(resolved.root(),snapshot.resolve("mods"),limits,state);
+            }else{
+                for(String folder:ROOTS){Path dir=resolved.root().resolve(folder);if(Files.isDirectory(dir,LinkOption.NOFOLLOW_LINKS))copyTree(dir,snapshot.resolve(folder),limits,state);}
+            }
         }
+        Files.createDirectories(snapshot.resolve("mods"));
         try(var jars=Files.list(snapshot.resolve("mods"))){for(Path file:jars.filter(p->p.getFileName().toString().endsWith(".jar")).toList()){
             var metadata=modMetadata(file);String modId=metadata.has("id")?metadata.get("id").getAsString():"";
             if(modId.equals("worldgen_editor")||metadata.has("client_only")||CLIENT.contains(modId)){
@@ -265,5 +274,72 @@ public final class ProfileManager implements AutoCloseable {
     }
     private static String tail(Path path)throws IOException {var lines=logWindow(path).lines().toList();return String.join("\n",lines.subList(Math.max(0,lines.size()-14),lines.size()));}
     private synchronized void closeChild(){if(child!=null){child.descendants().forEach(ProcessHandle::destroy);child.destroy();try{if(!child.waitFor(5,TimeUnit.SECONDS))child.destroyForcibly();}catch(InterruptedException e){Thread.currentThread().interrupt();}child=null;activeId=null;}}
-    public synchronized void close(){imports.shutdownNow();if(preparation!=null)preparation.destroy();closeChild();}
+    record ResolvedSource(Path root,boolean modsOnly,String name) {}
+    static ResolvedSource resolveSource(Path raw)throws IOException {
+        Path selected=raw.toRealPath();
+        if(!Files.isDirectory(selected))throw new IllegalArgumentException("Select a Minecraft instance folder (containing mods/) or a folder with .jar mod files");
+        if(Files.isDirectory(selected.resolve("mods")))return new ResolvedSource(selected,false,selected.getFileName().toString());
+        if(selected.getFileName()!=null&&selected.getFileName().toString().equalsIgnoreCase("mods")){
+            Path parent=selected.getParent();
+            if(parent!=null&&looksLikeInstance(parent)){
+                Path realParent=parent.toRealPath();
+                return new ResolvedSource(realParent,false,realParent.getFileName().toString());
+            }
+            String label=parent!=null&&parent.getFileName()!=null?parent.getFileName().toString():"mods";
+            return new ResolvedSource(selected,true,label);
+        }
+        if(containsJar(selected))return new ResolvedSource(selected,true,selected.getFileName().toString());
+        throw new IllegalArgumentException("Select a Minecraft instance folder (containing mods/) or a folder with .jar mod files");
+    }
+    private static boolean looksLikeInstance(Path dir){
+        if(!Files.isDirectory(dir))return false;
+        for(String marker:List.of("config","defaultconfigs","datapacks","logs","saves","profile.json","modrinth.index.json","manifest.json","mmc-pack.json","instance.cfg","options.txt")){
+            if(Files.exists(dir.resolve(marker)))return true;
+        }
+        return false;
+    }
+    private static boolean containsJar(Path dir)throws IOException {
+        try(var files=Files.list(dir)){
+            return files.anyMatch(p->Files.isRegularFile(p)&&p.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".jar"));
+        }
+    }
+    private Path selectModpackDirectory(JsonObject state)throws Exception {
+        if(System.getProperty("os.name","").toLowerCase(Locale.ROOT).contains("win")){
+            String script=String.join("; ",
+                "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8",
+                "Add-Type -AssemblyName System.Windows.Forms",
+                "Add-Type -AssemblyName System.Drawing",
+                "$owner = New-Object System.Windows.Forms.Form",
+                "$owner.TopMost = $true",
+                "$owner.StartPosition = [System.Windows.Forms.FormStartPosition]::Manual",
+                "$owner.Location = New-Object System.Drawing.Point(-32000, -32000)",
+                "$owner.Size = New-Object System.Drawing.Size(1, 1)",
+                "$owner.ShowInTaskbar = $false",
+                "$dialog = New-Object System.Windows.Forms.FolderBrowserDialog",
+                "$dialog.Description = 'Select Minecraft modpack or mods folder'",
+                "$dialog.ShowNewFolderButton = $false",
+                "try { $owner.Show(); $owner.Activate(); if ($dialog.ShowDialog($owner) -eq [System.Windows.Forms.DialogResult]::OK) { [Console]::Out.Write($dialog.SelectedPath) } } finally { $dialog.Dispose(); $owner.Dispose() }"
+            );
+            Process proc=new ProcessBuilder("powershell.exe","-NoProfile","-STA","-Command",script).redirectErrorStream(false).start();
+            activePickerProcess=proc;
+            try{
+                String output=new String(proc.getInputStream().readAllBytes(),StandardCharsets.UTF_8).trim();
+                proc.waitFor();
+                if(state.has("cancelled")||output.isEmpty())throw new CancellationException("Import cancelled");
+                return Path.of(output);
+            }finally{
+                activePickerProcess=null;
+            }
+        }
+        final Path[] selected={null};
+        SwingUtilities.invokeAndWait(()->{
+            var owner=new JDialog();owner.setAlwaysOnTop(true);owner.setUndecorated(true);owner.setSize(1,1);owner.setLocation(-32000,-32000);
+            var picker=new JFileChooser();activePicker=picker;picker.setDialogTitle("Select Minecraft modpack or mods folder");picker.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+            try{owner.setVisible(true);if(picker.showOpenDialog(owner)==JFileChooser.APPROVE_OPTION)selected[0]=picker.getSelectedFile().toPath();}
+            finally{activePicker=null;owner.dispose();}
+        });
+        if(selected[0]==null)throw new CancellationException("Import cancelled");
+        return selected[0];
+    }
+    public synchronized void close(){imports.shutdownNow();var pickerProc=activePickerProcess;if(pickerProc!=null){pickerProc.descendants().forEach(ProcessHandle::destroy);pickerProc.destroy();}if(preparation!=null)preparation.destroy();closeChild();}
 }

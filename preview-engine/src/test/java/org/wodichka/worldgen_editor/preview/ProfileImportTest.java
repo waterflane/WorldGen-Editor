@@ -28,6 +28,7 @@ final class ProfileImportTest {
         }}
         GenerationContextTest.check(ProfileManager.hash(jar,"SHA-256").equals(before),"Nested extraction modified source jar");
         metadataVersions(root);
+        resolveSources(root);
         System.out.println("Profile copy, cancellation, identity and nested-library preservation passed");
     }
     private static void metadataVersions(Path root)throws Exception {
@@ -44,5 +45,18 @@ final class ProfileImportTest {
         try{ProfileManager.detectVersion(curse);throw new AssertionError("Wrong Minecraft version accepted");}catch(java.io.IOException expected){}
         Files.writeString(prism.resolve("modrinth.index.json"),"{\"dependencies\":{\"minecraft\":\"1.21.1\",\"neoforge\":\"21.1.230\"}}");
         try{ProfileManager.detectVersion(prism);throw new AssertionError("Conflicting loader versions silently replaced");}catch(java.io.IOException expected){}
+    }
+    private static void resolveSources(Path root)throws Exception {
+        Path instance=root.resolve("MyPack"),instanceMods=instance.resolve("mods");
+        Files.createDirectories(instanceMods);Files.createDirectories(instance.resolve("config"));
+        var fromInstance=ProfileManager.resolveSource(instance);
+        GenerationContextTest.check(!fromInstance.modsOnly()&&fromInstance.root().equals(instance.toRealPath()),"Instance folder must resolve as full instance");
+        var fromModsSubdir=ProfileManager.resolveSource(instanceMods);
+        GenerationContextTest.check(!fromModsSubdir.modsOnly()&&fromModsSubdir.root().equals(instance.toRealPath()),"Selecting mods/ inside instance must promote to instance root");
+        Path standaloneMods=root.resolve("LooseMods");Files.createDirectories(standaloneMods);Files.writeString(standaloneMods.resolve("sample.jar"),"jar");
+        var fromLoose=ProfileManager.resolveSource(standaloneMods);
+        GenerationContextTest.check(fromLoose.modsOnly()&&fromLoose.root().equals(standaloneMods.toRealPath()),"Folder with .jar files must resolve as modsOnly");
+        Path empty=root.resolve("EmptyDir");Files.createDirectories(empty);
+        try{ProfileManager.resolveSource(empty);throw new AssertionError("Empty folder accepted as modpack");}catch(IllegalArgumentException expected){}
     }
 }
