@@ -1,5 +1,6 @@
 package org.wodichka.worldgen_editor.neoforge.mixin;
 
+import net.minecraft.CrashReport;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.*;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
@@ -37,7 +38,12 @@ public abstract class MinecraftWorldLoadMixin {
                     snapshot.generationVersion(),stem.registries().compositeAccess().registryOrThrow(Registries.BIOME));
                 minecraft.execute(()->{
                     if(minecraft.screen!=progress){wge$closePrepared(stem,storage);return;}
-                    wge$approved=stem;try{minecraft.doWorldLoad(storage,packs,stem,fresh);}finally{wge$approved=null;}
+                    wge$approved=stem;
+                    try{minecraft.doWorldLoad(storage,packs,stem,fresh);}
+                    catch(Throwable error){
+                        if(minecraft.getSingleplayerServer()==null)wge$closePrepared(stem,storage);
+                        minecraft.delayCrash(CrashReport.forThrowable(error,"Starting integrated server"));
+                    }finally{wge$approved=null;}
                 });
             }catch(Exception error){
                 org.slf4j.LoggerFactory.getLogger("worldgen_editor").error("WGE map validation failed before server startup",error);
@@ -46,6 +52,10 @@ public abstract class MinecraftWorldLoadMixin {
                     if(minecraft.screen==progress)minecraft.setScreen(new DisconnectedScreen(new SelectWorldScreen(new TitleScreen()),Component.literal("WGE map could not be loaded"),
                         Component.literal("Preset: "+source.presetName()+".json\n"+error.getMessage()+"\n\nFix the JSON in config/worldgen_editor/presets and try again. Editor projects and exported presets are supported. Painted maps require a new world selected from the live WGE world-type list."),Component.literal("Back to Worlds")));
                 });
+            }catch(Throwable error){
+                org.slf4j.LoggerFactory.getLogger("worldgen_editor").error("Fatal error while validating WGE map",error);
+                wge$closePrepared(stem,storage);
+                minecraft.delayCrash(CrashReport.forThrowable(error,"Validating WGE map"));
             }
         });
     }
