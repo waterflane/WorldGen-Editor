@@ -153,11 +153,10 @@ public final class IslandMask {
             }
         }
 
-        double base=clamp01(Math.min(land,1.0D-carveOcean));
         double landValue;SourceInfo coastOwner=null;
-        if(outlines.isEmpty())landValue=paintedMap==null?base:paintedMap.apply(base,blockX,blockZ);
+        if(outlines.isEmpty())landValue=paintedMap==null?land:paintedMap.apply(land,blockX,blockZ);
         else {
-            var overlay=sampleOutlines(base,blockX,blockZ);landValue=overlay.value;
+            var overlay=sampleOutlines(land,blockX,blockZ);landValue=overlay.value;
             if(overlay.source!=null) {
                 if(coastField!=null)coastOwner=overlay.source;
                 if(overlay.source.temperature()!=IslandTemperature.STANDARD || !overlay.source.excludedBiomes().isEmpty()) {
@@ -165,9 +164,9 @@ public final class IslandMask {
                 }else if(landSource==null&&parentSource==null)landSource=overlay.source;
             }
         }
-        if(landValue>base && landSource==null && parentSource==null)
+        if(landValue>land && landSource==null && parentSource==null)
             landSource=new SourceInfo("Painted land",IslandEntryType.ISLAND,null,0L,List.of(),IslandTemperature.STANDARD,512);
-        double value=landValue;
+        double value=carveOcean>0.0D?clamp01(Math.min(landValue,1.0D-carveOcean)):landValue;
         if(paintedOcean!=null||!oceanOutlines.isEmpty()){
             var oceanOverlay=sampleOceanOverlays(blockX,blockZ);
             if(oceanOverlay.carveAlpha>0.0D)value=clamp01(landValue*(1.0D-oceanOverlay.carveAlpha));
