@@ -84,21 +84,31 @@ public final class IslandBiomeSource extends BiomeSource {
         int x=QuartPos.toBlock(quartX),z=QuartPos.toBlock(quartZ);
         var sample=context.mask().sampleInfo(x,z);
         if(sample.coast()!=null) {
-            if(sample.coast().distance()<0)return context.biomeRules().customCoastBiome(sample.coast(),null,x,z,coastClimateSource(sample));
+            if(sample.coast().distance()<0){
+                if(-sample.coast().distance()>sample.coast().profile().shallowOceanWidthBlocks()
+                        && sample.oceanSource()!=null
+                        && sample.oceanSource().temperature()==org.wodichka.worldgen_editor.config.IslandTemperature.NATURAL)return null;
+                return context.biomeRules().customCoastBiome(sample.coast(),null,x,z,coastClimateSource(sample),sample.oceanSource());
+            }
             return null;
         }
         if(sample.value()>=IslandTerrainHooks.FULL_OCEAN_MASK)return null;
-        if(sample.oceanSource()==null && sample.archipelagoSource()==null && sample.landSource()==null)
+        if(sample.value()>=IslandTerrainHooks.DEEP_OCEAN_MASK&&(sample.landSource()!=null||sample.archipelagoSource()!=null)){
+            var islandSource=sample.archipelagoSource()!=null?sample.archipelagoSource():sample.landSource();
+            return context.biomeRules().oceanBiome(sample.value(),islandSource,null,x,z);
+        }
+        if(sample.oceanSource()!=null){
+            if(sample.oceanSource().temperature()==org.wodichka.worldgen_editor.config.IslandTemperature.NATURAL)return null;
+            return context.biomeRules().oceanObjectBiome(sample.oceanSource(),null,x,z);
+        }
+        if(sample.archipelagoSource()==null && sample.landSource()==null)
             return context.biomeRules().outerOceanBiome();
-        var source=sample.oceanSource()!=null ? sample.oceanSource()
-                : sample.archipelagoSource()!=null ? sample.archipelagoSource() : sample.landSource();
+        var source=sample.archipelagoSource()!=null ? sample.archipelagoSource() : sample.landSource();
         // All WGE ocean choices now depend on explicit config and mask, never the delegate or Y.
         return context.biomeRules().oceanBiome(sample.value(),source,null,x,z);
     }
 
     private static IslandMask.SourceInfo coastClimateSource(IslandMask.SampleInfo sample) {
-        if(sample.coast().distance()<0&&sample.oceanSource()!=null)return sample.oceanSource();
-        if(sample.coast().distance()<0&&sample.archipelagoSource()!=null)return sample.archipelagoSource();
         return sample.landSource()!=null?sample.landSource():sample.archipelagoSource();
     }
 
@@ -130,25 +140,36 @@ public final class IslandBiomeSource extends BiomeSource {
         Holder<Biome> delegateBiome = delegate.getNoiseBiome(quartX, quartY, quartZ, sampler);
         if(NaturalCoast.active(context)&&sample.coast()!=null){
             double surface=NaturalCoast.approximateHeight(sampler.depth().compute(new net.minecraft.world.level.levelgen.DensityFunction.SinglePointContext(blockX,seaLevel,blockZ)),seaLevel);
-            var selected=context.biomeRules().naturalCoastBiome(sample.coast(),delegateBiome,blockX,blockZ,coastClimateSource(sample),surface,seaLevel);
+            var selected=context.biomeRules().naturalCoastBiome(sample.coast(),delegateBiome,blockX,blockZ,coastClimateSource(sample),sample.oceanSource(),surface,seaLevel);
             if(selected!=null)return selected;
             var source=sample.landSource()!=null?sample.landSource():sample.archipelagoSource();
             return context.biomeRules().landBiome(Math.max(IslandTerrainHooks.LAND_MASK,mask.geometry(blockX,blockZ)),source,delegateBiome,blockX,blockZ,context.generationVersion()>=5?sampler.sample(quartX,quartY,quartZ):null);
         }
         if(sample.coast()!=null) {
-            var coast=context.biomeRules().customCoastBiome(sample.coast(),delegateBiome,blockX,blockZ,coastClimateSource(sample));
+            var coast=context.biomeRules().customCoastBiome(sample.coast(),delegateBiome,blockX,blockZ,coastClimateSource(sample),sample.oceanSource());
             if(coast!=null)return coast;
         }
         if (sample.value() < IslandTerrainHooks.FULL_OCEAN_MASK) {
-            if (sample.oceanSource() == null && sample.archipelagoSource() == null && sample.landSource() == null) {
+            if (sample.value() >= IslandTerrainHooks.DEEP_OCEAN_MASK && (sample.landSource() != null || sample.archipelagoSource() != null)) {
+                IslandMask.SourceInfo islandSource = sample.archipelagoSource() != null ? sample.archipelagoSource() : sample.landSource();
+                Holder<Biome> ocean = context.biomeRules().oceanBiome(sample.value(), islandSource, delegateBiome, blockX, blockZ);
+                if (ocean != null) {
+                    return ocean;
+                }
+            }
+            if (sample.oceanSource() != null) {
+                Holder<Biome> ocean = context.biomeRules().oceanObjectBiome(sample.oceanSource(), delegateBiome, blockX, blockZ);
+                if (ocean != null) {
+                    return ocean;
+                }
+            }
+            if (sample.archipelagoSource() == null && sample.landSource() == null) {
                 Holder<Biome> outerOcean = context.biomeRules().outerOceanBiome();
                 if (outerOcean != null) {
                     return outerOcean;
                 }
             }
-            IslandMask.SourceInfo source = sample.oceanSource() != null
-                    ? sample.oceanSource()
-                    : sample.archipelagoSource() != null ? sample.archipelagoSource() : sample.landSource();
+            IslandMask.SourceInfo source = sample.archipelagoSource() != null ? sample.archipelagoSource() : sample.landSource();
             Holder<Biome> ocean = context.biomeRules().oceanBiome(sample.value(), source, delegateBiome, blockX, blockZ);
             if (ocean != null) {
                 return ocean;
