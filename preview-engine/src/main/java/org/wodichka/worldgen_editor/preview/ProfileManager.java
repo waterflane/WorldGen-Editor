@@ -322,7 +322,7 @@ public final class ProfileManager implements AutoCloseable {
                 "$dialog.CheckPathExists = $true",
                 "$dialog.FileName = 'Select Folder'",
                 "$dialog.Filter = 'Folders|*.this.folder.filter'",
-                "try { $owner.Show(); $owner.Activate(); if ($dialog.ShowDialog($owner) -eq [System.Windows.Forms.DialogResult]::OK) { $chosen = $dialog.FileName; if (!(Test-Path -LiteralPath $chosen -PathType Container)) { $chosen = Split-Path -LiteralPath $chosen -Parent }; [Console]::Out.Write($chosen) } } finally { $dialog.Dispose(); $owner.Dispose() }"
+                "try { $owner.Show(); $owner.Activate(); if ($dialog.ShowDialog($owner) -eq [System.Windows.Forms.DialogResult]::OK) { $chosen = $dialog.FileName; if (!(Test-Path -LiteralPath $chosen -PathType Container)) { $chosen = [System.IO.Path]::GetDirectoryName($chosen) }; [Console]::Out.Write($chosen) } } finally { $dialog.Dispose(); $owner.Dispose() }"
             );
             Process proc=new ProcessBuilder("powershell.exe","-NoProfile","-STA","-Command",script).redirectErrorStream(false).start();
             activePickerProcess=proc;
