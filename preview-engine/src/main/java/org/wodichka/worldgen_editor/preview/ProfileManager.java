@@ -311,21 +311,28 @@ public final class ProfileManager implements AutoCloseable {
                 "Add-Type -AssemblyName System.Drawing",
                 "$owner = New-Object System.Windows.Forms.Form",
                 "$owner.TopMost = $true",
-                "$owner.StartPosition = [System.Windows.Forms.FormStartPosition]::Manual",
-                "$owner.Location = New-Object System.Drawing.Point(-32000, -32000)",
+                "$owner.Opacity = 0",
+                "$owner.StartPosition = [System.Windows.Forms.FormStartPosition]::CenterScreen",
                 "$owner.Size = New-Object System.Drawing.Size(1, 1)",
                 "$owner.ShowInTaskbar = $false",
-                "$dialog = New-Object System.Windows.Forms.FolderBrowserDialog",
-                "$dialog.Description = 'Select Minecraft modpack or mods folder'",
-                "$dialog.ShowNewFolderButton = $false",
-                "try { $owner.Show(); $owner.Activate(); if ($dialog.ShowDialog($owner) -eq [System.Windows.Forms.DialogResult]::OK) { [Console]::Out.Write($dialog.SelectedPath) } } finally { $dialog.Dispose(); $owner.Dispose() }"
+                "$dialog = New-Object System.Windows.Forms.OpenFileDialog",
+                "$dialog.Title = 'Select Minecraft modpack or mods folder'",
+                "$dialog.ValidateNames = $false",
+                "$dialog.CheckFileExists = $false",
+                "$dialog.CheckPathExists = $true",
+                "$dialog.FileName = 'Select Folder'",
+                "$dialog.Filter = 'Folders|*.this.folder.filter'",
+                "try { $owner.Show(); $owner.Activate(); if ($dialog.ShowDialog($owner) -eq [System.Windows.Forms.DialogResult]::OK) { $chosen = $dialog.FileName; if (!(Test-Path -LiteralPath $chosen -PathType Container)) { $chosen = Split-Path -LiteralPath $chosen -Parent }; [Console]::Out.Write($chosen) } } finally { $dialog.Dispose(); $owner.Dispose() }"
             );
             Process proc=new ProcessBuilder("powershell.exe","-NoProfile","-STA","-Command",script).redirectErrorStream(false).start();
             activePickerProcess=proc;
             try{
                 String output=new String(proc.getInputStream().readAllBytes(),StandardCharsets.UTF_8).trim();
-                proc.waitFor();
-                if(state.has("cancelled")||output.isEmpty())throw new CancellationException("Import cancelled");
+                String err=new String(proc.getErrorStream().readAllBytes(),StandardCharsets.UTF_8).trim();
+                int exit=proc.waitFor();
+                if(state.has("cancelled"))throw new CancellationException("Import cancelled");
+                if(exit!=0&&output.isEmpty())throw new IOException(err.isEmpty()?"Could not open Windows Explorer folder picker":err);
+                if(output.isEmpty())throw new CancellationException("Import cancelled");
                 return Path.of(output);
             }finally{
                 activePickerProcess=null;
