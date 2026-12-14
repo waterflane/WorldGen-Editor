@@ -6,14 +6,14 @@
         "type": "minecraft:noise",
         "biome_source": {
           "type": "worldgen_editor:island_biome_source",
-          "preset": "archipelago",
+          "preset": "lagoon",
           "delegate": {
             "type": "minecraft:multi_noise",
             "preset": "minecraft:overworld"
           },
-          "generation_version": 2
+          "generation_version": 5
         },
-        "settings": "worldgen_editor:island_overworld"
+        "settings": "minecraft:overworld"
       }
     },
     "minecraft:the_end": {

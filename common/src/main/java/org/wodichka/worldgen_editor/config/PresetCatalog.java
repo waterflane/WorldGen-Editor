@@ -50,6 +50,6 @@ public final class PresetCatalog {
     }
 
     private static String legacyName(String id){
-        return switch(id){case "default"->"Islands";case "archipelago"->"Archipelago";case "small_island"->"Small Island";case "custom_map"->"Empty Ocean";default->id;};
+        return switch(id){case "default"->"Islands";case "lagoon"->"Lagoon";case "small_island"->"Small Island";case "custom_map"->"Empty Ocean";default->id;};
     }
 }
