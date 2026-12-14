@@ -20,7 +20,7 @@ import java.util.zip.ZipFile;
 public final class ProfileManager implements AutoCloseable {
     private static final Gson JSON=new GsonBuilder().setPrettyPrinting().create();
     private static final Set<String> ROOTS=Set.of("mods","config","defaultconfigs","datapacks","kubejs","scripts","openloader","global_packs","paxi","moonlight-global-datapacks");
-    private static final Set<String> CLIENT=Set.of("sodium","iris","embeddium","oculus","fancymenu","reeses_sodium_options","sodium_extra","entityculling","immediatelyfast","modmenu");
+    private static final Set<String> CLIENT=Set.of("sodium","iris","embeddium","oculus","fancymenu","reeses_sodium_options","sodium_extra","entityculling","immediatelyfast","modmenu","mod_menu","crash_assistant","justreplay","defaultskin","skinlayers3d","flashback");
     private static final Map<String,List<String>> LOCKED=Map.of(
         "terrablender",List.of("terrablender"),"bop",List.of("biomes-o-plenty","glitchcore","terrablender"),
         "terralith",List.of("terralith","lithostitched","apollib"),"tectonic",List.of("tectonic","lithostitched","apollib"),

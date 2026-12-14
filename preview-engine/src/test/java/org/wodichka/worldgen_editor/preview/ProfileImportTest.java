@@ -14,7 +14,11 @@ final class ProfileImportTest {
         var cancel=new JsonObject();cancel.addProperty("cancelled",true);
         try{ProfileManager.copyTree(source,root.resolve("cancelled"),new long[]{0,0},cancel);throw new AssertionError("Cancelled import copied files");}catch(java.util.concurrent.CancellationException expected){}
         Path mods=root.resolve("mods");Files.createDirectories(mods);Path jar=mods.resolve("test.jar");
-        var nested=new java.io.ByteArrayOutputStream();try(var library=new JarOutputStream(nested)){library.putNextEntry(new JarEntry("example/Marker.txt"));library.write("unchanged classes".getBytes());library.closeEntry();}
+        var nested=new java.io.ByteArrayOutputStream();try(var library=new JarOutputStream(nested)){
+            library.putNextEntry(new JarEntry("META-INF/versions/"));library.closeEntry();
+            library.putNextEntry(new JarEntry("META-INF/versions/9/"));library.closeEntry();
+            library.putNextEntry(new JarEntry("example/Marker.txt"));library.write("unchanged classes".getBytes());library.closeEntry();
+        }
         try(var archive=new ZipOutputStream(Files.newOutputStream(jar))){
             archive.putNextEntry(new ZipEntry("META-INF/neoforge.mods.toml"));archive.write("modLoader=\"javafml\"\n[[mods]]\nmodId=\"example\"\nversion=\"1.2.3\"\n".getBytes());archive.closeEntry();
             archive.putNextEntry(new ZipEntry("META-INF/jarjar/library.jar"));archive.write(nested.toByteArray());archive.closeEntry();

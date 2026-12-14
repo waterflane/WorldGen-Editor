@@ -31,7 +31,8 @@ final class NestedPreviewLibraries {
                             var manifest=nested.getManifest()==null?new Manifest():nested.getManifest();var attrs=manifest.getMainAttributes();
                             attrs.putValue("Manifest-Version","1.0");attrs.putValue("FMLModType","GAMELIBRARY");if(attrs.getValue("Automatic-Module-Name")==null)attrs.putValue("Automatic-Module-Name","wge.preview.lib.h"+hash.substring(0,12));
                             try(var result=new JarOutputStream(Files.newOutputStream(target),manifest)){
-                                for(var member:Collections.list(nested.entries())){if(member.getName().equalsIgnoreCase("META-INF/MANIFEST.MF"))continue;
+                                Set<String> written=new HashSet<>();
+                                for(var member:Collections.list(nested.entries())){if(member.getName().equalsIgnoreCase("META-INF/MANIFEST.MF")||!written.add(member.getName()))continue;
                                     result.putNextEntry(new JarEntry(member.getName()));try(var data=nested.getInputStream(member)){data.transferTo(result);}result.closeEntry();}
                             }
                         }
