@@ -22,7 +22,9 @@ public final class IslandMask {
     private final List<CompiledIsland> oceanShapes;
     private final List<CompiledParent> archipelagoParents;
     private final List<CompiledOutline> outlines;
+    private final List<CompiledOutline> oceanOutlines;
     private final org.wodichka.worldgen_editor.config.PaintedMap paintedMap;
+    private final org.wodichka.worldgen_editor.config.PaintedMap paintedOcean;
     // A context owns an immutable mask; cache columns separately for each generation thread.
     private final ThreadLocal<java.util.Map<Long,SampleInfo>> columnSamples=ThreadLocal.withInitial(()->new java.util.LinkedHashMap<>(128,.75f,true){
         protected boolean removeEldestEntry(java.util.Map.Entry<Long,SampleInfo> entry){return size()>512;}
@@ -33,14 +35,18 @@ public final class IslandMask {
 
     public IslandMask(IslandConfig config, long worldSeed) {
         paintedMap=config.paintedMap();
+        paintedOcean=config.paintedOcean();
         coastNoise=config.hasCoasts()?new net.minecraft.world.level.levelgen.synth.ImprovedNoise(new net.minecraft.world.level.levelgen.XoroshiroRandomSource(worldSeed^0x574745434f415354L)):null;
         List<CompiledIsland> land = new ArrayList<>();
         List<CompiledIsland> ocean = new ArrayList<>();
         List<CompiledParent> parents = new ArrayList<>();
         List<CompiledOutline> drawn = new ArrayList<>();
+        List<CompiledOutline> drawnOcean = new ArrayList<>();
         for (IslandEntry entry : config.entries()) {
             if(entry.outline()!=null) {
-                drawn.add(new CompiledOutline(entry,sourceInfo(entry,worldSeed,null)));
+                var compiled=new CompiledOutline(entry,sourceInfo(entry,worldSeed,null));
+                if(entry.type()==IslandEntryType.OCEAN)drawnOcean.add(compiled);
+                else drawn.add(compiled);
             } else if (entry.type() == IslandEntryType.OCEAN) {
                 ocean.add(new CompiledIsland(entry, sourceInfo(entry, worldSeed, null), worldSeed));
             } else if (entry.type() == IslandEntryType.ARCHIPELAGO) {
@@ -54,6 +60,7 @@ public final class IslandMask {
         this.oceanShapes = List.copyOf(ocean);
         this.archipelagoParents = List.copyOf(parents);
         this.outlines=List.copyOf(drawn);
+        this.oceanOutlines=List.copyOf(drawnOcean);
         var bounds=new ArrayList<CoastField.Bounds>();var profiles=new ArrayList<org.wodichka.worldgen_editor.config.CoastProfile>();
         for(var shape:land)if(shape.sourceInfo.coast()!=null) {
             double reach=shape.multiplier*(1+shape.noiseStrength)+shape.edgeWidth;
@@ -66,7 +73,7 @@ public final class IslandMask {
     }
 
     public boolean isEmpty() {
-        return paintedMap==null && landShapes.isEmpty() && oceanShapes.isEmpty() && archipelagoParents.isEmpty() && outlines.isEmpty();
+        return paintedMap==null && paintedOcean==null && landShapes.isEmpty() && oceanShapes.isEmpty() && archipelagoParents.isEmpty() && outlines.isEmpty() && oceanOutlines.isEmpty();
     }
 
     public double sample(double blockX, double blockZ) {
@@ -122,12 +129,16 @@ public final class IslandMask {
         }
 
         double land = clamp01(Math.max(union, additive));
-        double ocean = 0.0D;
+        double carveOcean = 0.0D;
+        double strongestOcean = 0.0D;
         SourceInfo oceanSource = null;
         for (CompiledIsland oceanShape : oceanShapes) {
             double value = oceanShape.sample(blockX, blockZ);
-            if (value > ocean) {
-                ocean = value;
+            if (oceanShape.carveLand && value > carveOcean) {
+                carveOcean = value;
+            }
+            if (value >= 0.5D && value > strongestOcean) {
+                strongestOcean = value;
                 oceanSource = oceanShape.sourceInfo;
             }
         }
@@ -142,21 +153,52 @@ public final class IslandMask {
             }
         }
 
-        double base=clamp01(Math.min(land,1.0D-ocean));
-        double value;SourceInfo coastOwner=null;
-        if(outlines.isEmpty())value=paintedMap==null?base:paintedMap.apply(base,blockX,blockZ);
+        double base=clamp01(Math.min(land,1.0D-carveOcean));
+        double landValue;SourceInfo coastOwner=null;
+        if(outlines.isEmpty())landValue=paintedMap==null?base:paintedMap.apply(base,blockX,blockZ);
         else {
-            var overlay=sampleOutlines(base,blockX,blockZ);value=overlay.value;
+            var overlay=sampleOutlines(base,blockX,blockZ);landValue=overlay.value;
             if(overlay.source!=null) {
                 if(coastField!=null)coastOwner=overlay.source;
                 if(overlay.source.temperature()!=IslandTemperature.STANDARD || !overlay.source.excludedBiomes().isEmpty()) {
-                    landSource=overlay.source;parentSource=null;oceanSource=null;
+                    landSource=overlay.source;parentSource=null;
                 }else if(landSource==null&&parentSource==null)landSource=overlay.source;
             }
         }
-        if(value>base && landSource==null && parentSource==null)
+        if(landValue>base && landSource==null && parentSource==null)
             landSource=new SourceInfo("Painted land",IslandEntryType.ISLAND,null,0L,List.of(),IslandTemperature.STANDARD,512);
+        double value=landValue;
+        if(paintedOcean!=null||!oceanOutlines.isEmpty()){
+            var oceanOverlay=sampleOceanOverlays(blockX,blockZ);
+            if(oceanOverlay.carveAlpha>0.0D)value=clamp01(landValue*(1.0D-oceanOverlay.carveAlpha));
+            if(oceanOverlay.source!=null)oceanSource=oceanOverlay.source;
+        }
         return new SampleInfo(value,landSource,oceanSource,parentSource,null,coastOwner);
+    }
+
+    private record OceanOverlaySample(double carveAlpha,SourceInfo source) { }
+    private OceanOverlaySample sampleOceanOverlays(double x,double z) {
+        int ix=(int)Math.floor(x/4),iz=(int)Math.floor(z/4);double fx=x/4-ix,fz=z/4-iz,carveAlpha=0,bestScore=0;
+        SourceInfo source=null;
+        for(int dz=0;dz<2;dz++)for(int dx=0;dx<2;dx++) {
+            double alpha=0;SourceInfo nodeSource=null;double nodeAlpha=0;
+            double bx=(ix+dx)*4.0,bz=(iz+dz)*4.0;
+            for(var outline:oceanOutlines) {
+                if(!outline.contains(bx,bz))continue;
+                var field=outline.field(bx,bz);
+                if(field.alpha()<=0)continue;
+                if(outline.entry.carveLand())alpha=field.alpha()+alpha*(1-field.alpha());
+                if(field.alpha()>=0.5D){nodeSource=outline.source;nodeAlpha=field.alpha();}
+            }
+            if(paintedOcean!=null) {
+                int p=paintedOcean.packedNode(ix+dx,iz+dz);double a=(p>>>16)/65535.0;
+                alpha=a+alpha*(1-a);
+            }
+            double weight=(dx==0?1-fx:fx)*(dz==0?1-fz:fz);
+            carveAlpha+=weight*alpha;
+            if(nodeSource!=null&&weight*nodeAlpha>bestScore){bestScore=weight*nodeAlpha;source=nodeSource;}
+        }
+        return new OceanOverlaySample(clamp01(carveAlpha),source);
     }
 
     private record OutlineSample(double value,SourceInfo source) { }
@@ -355,6 +397,7 @@ public final class IslandMask {
 
     private static final class CompiledIsland {
         private final boolean overlap;
+        private final boolean carveLand;
         private final SourceInfo sourceInfo;
         private final double centerX;
         private final double centerZ;
@@ -372,6 +415,7 @@ public final class IslandMask {
         private CompiledIsland(IslandEntry entry, SourceInfo sourceInfo, long worldSeed) {
             this(
                     entry.overlap(),
+                    entry.carveLand(),
                     sourceInfo,
                     entry.centerX(),
                     entry.centerZ(),
@@ -402,7 +446,27 @@ public final class IslandMask {
                 IslandNoise noise,
                 long worldSeed
         ) {
+            this(overlap, true, sourceInfo, centerX, centerZ, xDivisor, zDivisor, rotationDegrees, shapePower, multiplier, noiseStrength, edgeWidth, noise, worldSeed);
+        }
+
+        private CompiledIsland(
+                boolean overlap,
+                boolean carveLand,
+                SourceInfo sourceInfo,
+                double centerX,
+                double centerZ,
+                double xDivisor,
+                double zDivisor,
+                double rotationDegrees,
+                double shapePower,
+                double multiplier,
+                double noiseStrength,
+                double edgeWidth,
+                IslandNoise noise,
+                long worldSeed
+        ) {
             this.overlap = overlap;
+            this.carveLand = carveLand;
             this.sourceInfo = sourceInfo;
             this.centerX = centerX;
             this.centerZ = centerZ;

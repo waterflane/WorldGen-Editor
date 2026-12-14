@@ -239,16 +239,21 @@ public final class IslandConfigLoader {
         }
         JsonArray entries = requireArray(object, "entries", "root");
         PaintedMap paintedMap=object.has("painted_map")?PaintedMap.parse(object.get("painted_map")):null;
-        int paintedTiles=paintedMap==null?0:paintedMap.tileCount();
+        PaintedMap paintedOcean=object.has("painted_ocean")?PaintedMap.parse(object.get("painted_ocean")):null;
+        int paintedTiles=(paintedMap==null?0:paintedMap.tileCount())+(paintedOcean==null?0:paintedOcean.tileCount());
+        if(paintedTiles>PaintedMap.MAX_TILES)throw new IslandConfigException("Combined painted map, painted ocean and outlines exceed 4096 tiles");
         List<IslandEntry> parsedEntries = new ArrayList<>();
 
         for (int index = 0; index < entries.size(); index++) {
             JsonObject entry = requireObject(entries.get(index), "entries[" + index + "]");
             String path = "entries[" + index + "]";
             String name = optionalString(entry, "name", "island_" + (index + 1), path);
-            IslandEntryType type = parseEntryType(optionalString(entry, "type", "island", path), path);
-            boolean outlinedType=optionalString(entry,"type","island",path).equalsIgnoreCase("outlined_island");
-            if(outlinedType!=entry.has("outline"))throw new IslandConfigException(path+": outline data requires type outlined_island, which requires outline data");
+            String rawType = optionalString(entry, "type", "island", path);
+            IslandEntryType type = parseEntryType(rawType, path);
+            boolean outlinedType=rawType.equalsIgnoreCase("outlined_island")||rawType.equalsIgnoreCase("outlined_ocean");
+            if(outlinedType!=entry.has("outline"))throw new IslandConfigException(path+": outline data requires type outlined_island or outlined_ocean, which requires outline data");
+            if(entry.has("carve_land")&&type!=IslandEntryType.OCEAN)throw new IslandConfigException(path+".carve_land is only supported on ocean objects");
+            boolean carveLand=type!=IslandEntryType.OCEAN||optionalBoolean(entry,"carve_land",true,path);
             JsonObject noise = optionalObject(entry, "noise", path);
             List<Double> amplitudes = noise == null || !has(noise, "amplitudes")
                     ? DEFAULT_AMPLITUDES
@@ -307,12 +312,14 @@ public final class IslandConfigLoader {
 
             IslandOutline outline=entry.has("outline")?IslandOutline.parse(entry.get("outline")):null;
             if(outline!=null){paintedTiles+=outline.mask().tileCount();if(paintedTiles>PaintedMap.MAX_TILES)throw new IslandConfigException("Combined painted map and island outlines exceed 4096 tiles");}
+            IslandTemperature entryTemp = parseTemperature(optionalString(entry, firstPresent(entry, "temperature", "climate"), "standard", path), path);
+            if(type==IslandEntryType.OCEAN&&entryTemp.special())throw new IslandConfigException(path+".temperature for ocean objects must be standard, natural, temperate, cold or warm");
             parsedEntries.add(new IslandEntry(
                     type,
                     name,
                     optionalBoolean(entry, "overlap", false, path),
                     parseBiomeSelectors(optionalArray(entry, "exclude_biomes", path), path + ".exclude_biomes"),
-                    parseTemperature(optionalString(entry, firstPresent(entry, "temperature", "climate"), "standard", path), path),
+                    entryTemp,
                     optionalRangeInt(entry, path, DEFAULT_BIOME_PATCH_SIZE, MIN_BIOME_PATCH_SIZE, MAX_BIOME_PATCH_SIZE, "biome_patch_size"),
                     new IslandNoise(
                             amplitudes,
@@ -339,13 +346,14 @@ public final class IslandConfigLoader {
                     minShapePower,
                     maxShapePower,
                     outline,
-                    parseCoast(entry,path,type)
+                    parseCoast(entry,path,type),
+                    carveLand
             ));
         }
 
         for (IslandEntry entry : parsedEntries) {
-            if(entry.outline()!=null && (entry.type()!=IslandEntryType.ISLAND || entry.overlap()))
-                throw new IslandConfigException("Outlines require type island and overlap false");
+            if(entry.outline()!=null && ((entry.type()!=IslandEntryType.ISLAND && entry.type()!=IslandEntryType.OCEAN) || entry.overlap()))
+                throw new IslandConfigException("Outlines require type island or ocean and overlap false");
             double amplitudeSum = entry.noise().amplitudes().stream().mapToDouble(Double::doubleValue).sum();
             if (!Double.isFinite(amplitudeSum) || entry.noise().amplitudes().size() > 16
                     || entry.noise().scale() > 1024 || entry.multiplier() > 100 || entry.edgeWidth() > 10
@@ -358,7 +366,7 @@ public final class IslandConfigLoader {
                 throw new IslandConfigException("Noise amplitudes/scale or shape parameters exceed supported limits");
             }
         }
-        return new IslandConfig(enabled, outerOcean, parsedEntries, paintedMap,displayName,oceanTemperature,parseTemperature(optionalString(object,"temperature","standard","root"),"root"));
+        return new IslandConfig(enabled, outerOcean, parsedEntries, paintedMap,displayName,oceanTemperature,parseTemperature(optionalString(object,"temperature","standard","root"),"root"),paintedOcean);
     }
 
     public static JsonObject toJson(IslandConfig config) {
@@ -371,9 +379,10 @@ public final class IslandConfigLoader {
         JsonArray entries = new JsonArray();
         for (IslandEntry entry : config.entries()) {
             JsonObject value = new JsonObject();
-            value.addProperty("type", entry.outline()!=null?"outlined_island":entry.type().name().toLowerCase(java.util.Locale.ROOT));
+            value.addProperty("type", entry.outline()!=null?(entry.type()==IslandEntryType.OCEAN?"outlined_ocean":"outlined_island"):entry.type().name().toLowerCase(java.util.Locale.ROOT));
             value.addProperty("name", entry.name());
             value.addProperty("overlap", entry.overlap());
+            if(entry.type()==IslandEntryType.OCEAN)value.addProperty("carve_land",entry.carveLand());
             value.addProperty("x", entry.centerX()); value.addProperty("z", entry.centerZ());
             value.addProperty("radius_x", entry.xDivisor()); value.addProperty("radius_z", entry.zDivisor());
             value.addProperty("rotation", entry.rotationDegrees()); value.addProperty("shape_power", entry.shapePower());
@@ -401,6 +410,7 @@ public final class IslandConfigLoader {
         }
         root.add("entries", entries);
         if(config.paintedMap()!=null)root.add("painted_map",config.paintedMap().toJson());
+        if(config.paintedOcean()!=null)root.add("painted_ocean",config.paintedOcean().toJson());
         return root;
     }
 
@@ -473,9 +483,9 @@ public final class IslandConfigLoader {
     private static IslandEntryType parseEntryType(String value, String path) throws IslandConfigException {
         return switch (value.toLowerCase(java.util.Locale.ROOT)) {
             case "island", "outlined_island" -> IslandEntryType.ISLAND;
-            case "ocean" -> IslandEntryType.OCEAN;
+            case "ocean", "outlined_ocean" -> IslandEntryType.OCEAN;
             case "archipelago" -> IslandEntryType.ARCHIPELAGO;
-            default -> throw new IslandConfigException(path + ".type must be one of island, outlined_island, ocean, archipelago");
+            default -> throw new IslandConfigException(path + ".type must be one of island, outlined_island, ocean, outlined_ocean, archipelago");
         };
     }
 
