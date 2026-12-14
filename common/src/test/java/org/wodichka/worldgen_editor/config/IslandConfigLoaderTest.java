@@ -88,7 +88,7 @@ public final class IslandConfigLoaderTest {
     }
 
     private static void roundTripsSnapshot() throws Exception {
-        for (String name : java.util.List.of("default", "archipelago", "small_island")) {
+        for (String name : java.util.List.of("default", "lagoon", "small_island")) {
             var config = IslandConfigLoader.parse(readResource("/assets/worldgen_editor/presets/" + name + ".json"));
             assertTrue(config.equals(IslandConfigLoader.parse(IslandConfigLoader.toJson(config))), "snapshot must round trip " + name);
         }
@@ -107,17 +107,20 @@ public final class IslandConfigLoaderTest {
         WorldgenEditorConfig config = IslandConfigLoader.parseMainConfig(JsonParser.parseString("""
                 {
                   "enabled": true,
-                  "active_preset": "archipelago"
+                  "active_preset": "lagoon"
                 }"""));
 
         assertTrue(config.enabled(), "main preset config enabled should parse");
-        assertTrue("archipelago".equals(config.activePreset()), "active_preset should parse");
+        assertTrue("lagoon".equals(config.activePreset()), "active_preset should parse");
     }
 
     private static void bundledPresetsParse() throws Exception {
         assertBundledPresetParses("default");
-        assertBundledPresetParses("archipelago");
+        assertBundledPresetParses("lagoon");
         assertBundledPresetParses("small_island");
+        IslandConfig lagoon = IslandConfigLoader.parse(readResource("/assets/worldgen_editor/presets/lagoon.json"));
+        assertTrue("Lagoon".equals(lagoon.name()), "bundled lagoon preset should be named Lagoon");
+        assertTrue(IslandConfigLoaderTest.class.getResourceAsStream("/assets/worldgen_editor/presets/archipelago.json") == null, "bundled archipelago preset should be removed");
     }
 
     private static void assertBundledPresetParses(String name) throws Exception {

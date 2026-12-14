@@ -96,13 +96,14 @@ public final class GenerationContextTest {
         }
         var disabled=input.deepCopy();disabled.addProperty("enabled",false);var vanilla=new PreviewWorld(disabled,0,2);
         int surfaceChecks=0;
-        for(String preset:new String[]{"default","archipelago","small_island"}){
+        for(String preset:new String[]{"default","lagoon","small_island"}){
             JsonElement layout;
             try(var stream=GenerationContextTest.class.getResourceAsStream("/assets/worldgen_editor/presets/"+preset+".json")){
                 layout=JsonParser.parseReader(new java.io.InputStreamReader(stream,java.nio.charset.StandardCharsets.UTF_8));
             }
+            int version="lagoon".equals(preset)?5:2;
             for(long seed:new long[]{0,12345,Long.MIN_VALUE}){
-                var candidate=new PreviewWorld(layout,seed,2);
+                var candidate=new PreviewWorld(layout,seed,version);
                 for(int i=0;i<64;i++){
                     int x=-1791+(i%8)*511,z=-1789+(i/8)*509;
                     int expected=candidate.generator().getBaseHeight(x,z,net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG,accessor,candidate.random())-1;

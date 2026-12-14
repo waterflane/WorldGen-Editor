@@ -25,7 +25,7 @@ public final class IslandConfigLoader {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final String MAIN_DEFAULT_RESOURCE = "/assets/worldgen_editor/default_worldgen_editor.json";
     private static final String PRESET_RESOURCE_ROOT = "/assets/worldgen_editor/presets/";
-    private static final List<String> DEFAULT_PRESETS = List.of("default", "archipelago", "small_island", "custom_map");
+    private static final List<String> DEFAULT_PRESETS = List.of("default", "lagoon", "small_island", "custom_map");
     private static final List<Double> DEFAULT_AMPLITUDES = List.of(1.0D, 0.78D, 0.55D, 0.34D);
     private static final double DEFAULT_NOISE_SCALE = 3.2D;
     private static final int DEFAULT_FIRST_OCTAVE = -1;
