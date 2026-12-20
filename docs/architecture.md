@@ -1,28 +1,45 @@
-# Contributing to WorldGen Editor
+# Architecture & Contributing (Minecraft 1.21.1 · NeoForge)
 
-## How generation works
+## How Generation Works
 
-WGE reads and validates a named JSON preset when a WGE world is selected. On first load it pins the effective configuration and generation version in the save. The server binds that snapshot and the world seed to a generation context before noise and biome sampling. This keeps background chunk generation consistent during a session.
+WorldGen Editor validates a named preset (`.json` or `.wge.json`) when a WGE world is selected and pins the effective configuration and `generation_version` (`1–5`) in `<world>/worldgen_editor/worldgen_editor.json`. On server startup, the pinned snapshot and world seed are bound into a thread-safe `GenerationContext` before noise and biome sampling begin.
 
-[Common code](../common/) parses [presets](../JSON_GUIDE.md), evaluates procedural and painted island masks, and applies coast and biome rules. The [NeoForge module](../neoforge/) connects the shared rules to Minecraft's registry, generator and world lifecycle. Modern WGE presets compose with the loaded noise settings and biome source. Loader-specific integration hooks live in the loader module.
+| Module | Responsibility |
+| --- | --- |
+| [`common/`](../common/) | Preset/project parsing (`IslandConfigLoader`, `PresetDocument`), sparse RLE masks (`PaintedMap`), island/ocean mask composition (`IslandMask`), distance-based coasts (`CoastField`), biome rules (`IslandBiomeRules`, `IslandBiomeSource`), density functions, and `/worldgen_editor` commands. |
+| [`neoforge/`](../neoforge/) | NeoForge registry hooks, live preset discovery (`ClientPresets` scanning `config/worldgen_editor/presets/`), world lifecycle events, and TerraBlender compatibility glue. |
+| [`preview-engine/`](../preview-engine/) | Headless Java preview server (`PreviewServer`, `PreviewWorld`, `ProfileManager`) that evaluates the exact Minecraft + WGE biome and surface height pipeline, plus isolated modpack/mods snapshot preparation (`NestedPreviewLibraries`). |
+| [`preview-launcher/`](../preview-launcher/) | Loopback HTTP gateway (`PreviewRouter`, protocol 4) routing requests between the browser UI and isolated `neoforge-1.21.1` / `forge-1.20.1` runtimes. |
 
-The [Java preview engine](../preview-engine/) uses the same WGE rules with the selected Minecraft runtime to sample biome IDs and base heights. The companion browser editor handles painting and map rendering. See [compatibility](compatibility.md) for what the comparison covers.
+## Bundled Presets
 
-## Build and test
+Built-in presets shipped in `common/src/main/resources/assets/worldgen_editor/presets/`:
 
-Use a JDK compatible with NeoForge for this checkout. The mod targets Java 21. On Windows, run the Gradle wrapper from the repository root.
+- `default.json` — **WGE: Islands** (mixed spawn island, central strait, eastern highlands, western archipelago)
+- `lagoon.json` — **WGE: Lagoon** (gen v5 cold coastal lagoon island with custom coast)
+- `small_island.json` — **WGE: Small Island** (compact starter island)
+- `custom_map.json` — **WGE: Empty Ocean** (gen v3 blank ocean template)
+
+See [Map & Preset Format Reference](map-format.md) for the full `generation_version: 5` specification (`outlined_island`, `outlined_ocean`, `painted_map`, `painted_ocean`, `coast`, and climate fields).
+
+## Build & Test
+
+Target **Java 21+** and **NeoForge 21.1.230+**. From the repository root:
 
 ```powershell
-.\gradlew.bat check
-.\gradlew.bat releaseJars
+.\gradlew.bat check --no-daemon
+.\gradlew.bat releaseJars --no-daemon
 ```
 
-`check` runs the shared configuration, mask and preview checks. `releaseJars` also builds the loader-ready JAR under `release/`. For world generation changes, compare an isolated game world with the exact preview using the same preset, seed and loader.
+- `check` runs `:common` parity/config/coast/painted/preset/state tests and `:preview-engine` context/import/climate tests.
+- `releaseJars` writes the loader-ready mod JAR to `release/worldgen-editor-neoforge-0.4.0-b1.jar`.
 
-Use `.\gradlew.bat :neoforge:runVerification` with the exact preview running for the NeoForge world comparison. The modded checks use the dependencies prepared by `tools/prepare_compatibility.py`.
+## Companion Preview Setup
 
-For test installations, pass the game instance directory as `-Profile` to `tools/deploy-test-build.ps1` or set `WGE_TEST_PROFILE` locally. The script backs up the previous WGE JAR. The build itself can run without an installed game profile.
+Keep the [WorldGen Editor Preview](https://github.com/waterflane/WorldGen-Editor-Preview) repository beside this repository, prepare the preview runtime, and launch it:
 
-## Work with the preview
+```powershell
+.\gradlew.bat :preview-launcher:prepareLauncher :preview-engine:preparePreview --no-daemon
+```
 
-Keep the [companion preview](https://github.com/waterflane/WorldGen-Editor-Preview) beside a NeoForge checkout named `WorldGen Editor`. Run `start-preview.ps1 -Prepare` in the preview checkout. To prepare Forge as well, pass `-ForgeRoot` with the Forge checkout and `-Java17Home` with its JDK. Use the terminal's printed URL and choose the matching Minecraft version in the editor.
+Then run `.\start-preview.ps1` from the preview repository (pass `-Prepare` only when Java sources have changed).

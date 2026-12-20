@@ -1,35 +1,88 @@
+<div align="center">
+
+<img src="common/src/main/resources/assets/worldgen_editor/icon.png" alt="WorldGen Editor Logo" width="96" height="96">
+
 # WorldGen Editor
 
-Create island worlds in Minecraft from JSON presets or maps drawn in the companion editor.
+**Design custom island worlds, lagoons, and archipelagos in a visual map editor — then generate them natively in Minecraft with vanilla caves, structures, and modded biomes intact.**
 
-[Features](#features) · [Quick Start](#quick-start) · [Compatibility](docs/compatibility.md) · [Contributing](docs/architecture.md) · [License](#license) · [Wiki](https://github.com/waterflane/WorldGen-Editor/wiki)
+[![Minecraft](https://img.shields.io/badge/Minecraft-1.21.1%20%7C%201.20.1-2ea44f?style=flat-square)](docs/compatibility.md)
+[![Loaders](https://img.shields.io/badge/Loaders-NeoForge%20%7C%20Forge-orange?style=flat-square)](docs/compatibility.md)
+[![Version](https://img.shields.io/badge/Version-0.4.0--b1-blue?style=flat-square)](#requirements)
+[![License](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-lightgrey?style=flat-square)](LICENSE.txt)
+
+[Features](#features) · [Screenshots](#screenshots) · [Quick Start](#quick-start) · [Compatibility](docs/compatibility.md) · [Map Format](docs/map-format.md) · [Architecture](docs/architecture.md) · [Companion Preview](https://github.com/waterflane/WorldGen-Editor-Preview) · [Wiki](https://github.com/waterflane/WorldGen-Editor/wiki)
+
+</div>
+
+---
+
+<p align="center">
+  <img src="docs/images/preview-hero-biomes.png" alt="Lagoon map in WorldGen Editor Preview with relief shading and Y height readout" width="49%">
+  <img src="docs/images/ingame-island-coast.png" alt="Generated Lagoon coast in Minecraft 1.21.1" width="49%">
+</p>
 
 ## Features
 
-- Generate individual islands, archipelagos, and ocean cutouts.
-- Draw land and ocean in the [WorldGen Editor Preview](https://github.com/waterflane/WorldGen-Editor-Preview), or edit a [JSON preset](JSON_GUIDE.md).
-- Adjust coast widths and biome temperatures. Preview base terrain and biomes before creating a world.
-- Give presets names and select them from Minecraft's world creation screen.
+- **Visual Map & Coastline Editor** — Draw islands and oceans on separate **`Painted land`** and **`Painted ocean`** brush layers in the [WorldGen Editor Preview](https://github.com/waterflane/WorldGen-Editor-Preview), then assemble strokes into movable, scalable, rotatable **`outlined_island`** and **`outlined_ocean`** objects.
+- **Exact Coasts & Ocean Carving** — Configure block-accurate **`Beach width`** and **`Shallow ocean width`** per island (`Custom coast`), and use carving or non-carving ocean objects (`Carve land`) to cut bays and straits through any island or recolor open water.
+- **Climates & Ocean Temperatures** — Set map-wide or per-island land climates (including vanilla presets and modded categories), global **`Coastal ocean temperature`**, per-ocean temperatures (`Natural`, `Temperate`, `Cold`, `Warm`), and biome exclusions.
+- **Real Java Biome & Height (`Y`) Preview** — Inspect exact Minecraft surface biomes, `Base relief shading`, fixed height slices (`Y = 300 / 64 / 0 / -32`), and live terrain height (`Y`) readouts in the HUD and hover tooltip before launching the game.
+- **Modpack Preview Support (1.21.1 NeoForge)** — Import any NeoForge 1.21.1 instance or `mods` folder directly inside the previewer to inspect real modded biomes alongside `Biomes O' Plenty`, `Terralith`, `Tectonic`, `TerraBlender`, and `Lithostitched`.
+- **Live World Preset Discovery** — Drop exported `.json` presets or `.wge.json` editor projects into `config/worldgen_editor/presets/` and select **`WGE: <Map Name>`** directly on Minecraft's **Create New World → World** screen.
+- **Vanilla Pipeline Preserved** — Keeps vanilla terrain noise, caves, ores, aquifers, structures, and modded surface rules intact inside every generated island.
+
+## Screenshots
+
+| Painting Land & Ocean Layers | Assembled Contour Objects & Coasts |
+| :---: | :---: |
+| <img src="docs/images/preview-painting-layers.png" alt="Separate Painted land and Painted ocean layers"> | <img src="docs/images/preview-assembled-objects.png" alt="Assembled outlined_island and outlined_ocean with Warm ocean climate"> |
+
+| World Type Selection (`WGE: Lagoon`) | Aerial View in Minecraft 1.21.1 |
+| :---: | :---: |
+| <img src="docs/images/ingame-world-types.png" alt="WGE: Lagoon selected on Create New World screen"> | <img src="docs/images/ingame-lagoon-overview.png" alt="Lagoon island generated in Minecraft 1.21.1"> |
 
 ## Requirements
 
-| Component | Version |
-| --- | --- |
-| Minecraft | 1.21.1 |
-| NeoForge | 21.1.230–21.1.x |
-| Java | 21 or newer |
-| WorldGen Editor | 0.4.0-b1 |
+| Component | 1.21.1 (This Branch: `1.21.1/dev`) | 1.20.1 ([`1.20.1/dev` Branch](https://github.com/waterflane/WorldGen-Editor/tree/1.20.1/dev)) |
+| --- | --- | --- |
+| **Minecraft** | `1.21.1` | `1.20.1` |
+| **Mod Loader** | NeoForge `21.1.230–21.1.x` | Forge `47.4.20` |
+| **Java** | `21+` | `17+` |
+| **Mod Version** | `0.4.0-b1` | `0.4.0-b1` |
 
-See [compatibility](docs/compatibility.md) for tested world generation mods and preview limits.
+See [Compatibility](docs/compatibility.md) for the full list of tested worldgen mods (`Biomes O' Plenty`, `Terralith`, `Tectonic`, `TerraBlender`, `Lithostitched`).
 
 ## Quick Start
 
-1. Install the WGE JAR for Minecraft 1.21.1 and NeoForge in your instance's `mods` directory, then launch Minecraft.
-2. Use a built-in map, or put an exported preset or `.wge.json` editor project in the instance's `config/worldgen_editor/presets` directory.
-3. In **Create New World → World**, cycle **World Type** to **WGE: &lt;map name&gt;**. Set the same numeric seed as in the preview if you want to reproduce the map.
+1. Install the **WorldGen Editor `0.4.0-b1`** JAR in your instance's `mods/` directory and launch Minecraft.
+2. Create a new world, open **Create New World → World**, and cycle **World Type** to a built-in preset:
+   - **`WGE: Lagoon`** — cold coastal lagoon island with custom shoreline (`generation_version: 5`)
+   - **`WGE: Islands`** — mixed spawn island, central strait, eastern highlands, and western archipelago
+   - **`WGE: Small Island`** — compact starter island surrounded by deep ocean
+   - **`WGE: Empty Ocean`** — blank ocean canvas
+3. Or design your own map in the [WorldGen Editor Preview](https://github.com/waterflane/WorldGen-Editor-Preview), save/export it as `.wge.json` or `.json` into `config/worldgen_editor/presets/`, and select **`WGE: <Map Name>`** in Minecraft (using the same numeric seed if you want to match the preview).
 
 > [!NOTE]
-> Each WGE world stores its own copy of the preset. Editing the original file does not update a saved world. See [saved worlds and commands](JSON_GUIDE.md#saved-worlds-and-commands).
+> Each WGE world pins its own preset snapshot in `<world>/worldgen_editor/worldgen_editor.json`. Editing files in `config/worldgen_editor/presets/` does not alter existing worlds unless you run `/worldgen_editor reload` and restart the world (new chunks only).
+
+## Commands
+
+| Command | Description |
+| --- | --- |
+| `/worldgen_editor status` | Show effective state, active preset, generation version, and entry count. |
+| `/worldgen_editor reload` | Re-read and pin updated preset JSON for future chunks (restart world to apply). |
+| `/worldgen_editor preset <name>` | Switch the world's preset by filename (without `.json`). |
+| `/worldgen_editor enable` / `disable` | Toggle WGE generation for the current world. |
+| `/worldgen_editor migrate` | Migrate the pinned world snapshot generation version. |
+
+## Documentation
+
+- [Map & Preset Format Reference (`generation_version: 5`)](docs/map-format.md)
+- [Mod Compatibility & Preview Limits](docs/compatibility.md)
+- [Architecture & Build Guide](docs/architecture.md)
+- [WorldGen Editor Preview Repository](https://github.com/waterflane/WorldGen-Editor-Preview)
+- [GitHub Wiki](https://github.com/waterflane/WorldGen-Editor/wiki)
 
 ## License
 
