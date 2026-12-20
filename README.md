@@ -1,35 +1,43 @@
-# WorldGen Editor
+# WorldGen Editor (Minecraft 1.20.1 · Forge)
 
-Create island worlds in Minecraft from JSON presets or maps drawn in the companion editor.
+Create custom island worlds, lagoons, and archipelagos in Minecraft 1.20.1 from maps drawn in the [WorldGen Editor Preview](https://github.com/waterflane/WorldGen-Editor-Preview) or JSON presets.
 
-[Features](#features) · [Quick Start](#quick-start) · [Compatibility](docs/compatibility.md) · [Contributing](docs/architecture.md) · [License](#license) · [Wiki](https://github.com/waterflane/WorldGen-Editor/wiki)
+> [!NOTE]
+> This is the **Minecraft 1.20.1 Forge** branch (`1.20.1/dev`). For the full showcase, screenshots, and modpack-preview launcher, see the primary [`1.21.1/dev`](https://github.com/waterflane/WorldGen-Editor/tree/1.21.1/dev) branch.
+
+[Features](#features) · [Requirements](#requirements) · [Quick Start](#quick-start) · [Commands](#commands) · [Compatibility](docs/compatibility.md) · [Map Format](docs/map-format.md) · [Architecture](docs/architecture.md) · [License](#license)
 
 ## Features
 
-- Generate individual islands, archipelagos, and ocean cutouts.
-- Draw land and ocean in the [WorldGen Editor Preview](https://github.com/waterflane/WorldGen-Editor-Preview), or edit a [JSON preset](JSON_GUIDE.md).
-- Adjust coast widths and biome temperatures. Preview base terrain and biomes before creating a world.
-- Give presets names and select them from Minecraft's world creation screen.
+- Generate procedural islands, archipelagos, and ocean cutouts, or draw custom islands and oceans in the companion editor (`outlined_island`, `outlined_ocean`, `painted_map`, `painted_ocean`).
+- Configure per-island beach & shallow-ocean widths (`coast`), map/island climates, and coastal ocean temperatures (`generation_version: 5`).
+- Preserves vanilla caves, ores, structures, and tested worldgen mods (`Biomes O' Plenty`, `Terralith`, `Tectonic`, `TerraBlender`, `Lithostitched`).
+- Built-in world presets: **`WGE: Lagoon`**, **`WGE: Islands`**, **`WGE: Small Island`**, and **`WGE: Empty Ocean`**, plus live discovery of `.json` / `.wge.json` files in `config/worldgen_editor/presets/`.
 
 ## Requirements
 
 | Component | Version |
 | --- | --- |
-| Minecraft | 1.20.1 |
-| Forge | 47.4.20 (tested) |
-| Java | 17 or newer |
-| WorldGen Editor | 0.4.0-b1 |
+| Minecraft | `1.20.1` |
+| Forge | `47.4.20` (tested) |
+| Java | `17` or newer |
+| WorldGen Editor | `0.4.0-b1` |
 
-See [compatibility](docs/compatibility.md) for tested world generation mods and preview limits.
+See [Compatibility](docs/compatibility.md) for tested mod versions.
 
 ## Quick Start
 
-1. Install the WGE JAR for Minecraft 1.20.1 and Forge in your instance's `mods` directory, then launch Minecraft.
-2. Use a built-in map, or put an exported preset or `.wge.json` editor project in the instance's `config/worldgen_editor/presets` directory.
-3. In **Create New World → World**, cycle **World Type** to **WGE: &lt;map name&gt;**. Set the same numeric seed as in the preview if you want to reproduce the map.
+1. Place the WorldGen Editor `0.4.0-b1` Forge JAR in your instance's `mods/` directory and launch Minecraft.
+2. Put an exported `.json` preset or `.wge.json` editor project in `config/worldgen_editor/presets/`, or choose a built-in preset.
+3. In **Create New World → World**, cycle **World Type** to **`WGE: <map name>`**. Enter the same numeric seed as in the previewer to reproduce the layout.
 
-> [!NOTE]
-> Each WGE world stores its own copy of the preset. Editing the original file does not update a saved world. See [saved worlds and commands](JSON_GUIDE.md#saved-worlds-and-commands).
+## Commands
+
+- `/worldgen_editor status` — inspect active preset, generation version, and world state.
+- `/worldgen_editor reload` — re-read and pin updated preset JSON (restart world to apply to new chunks).
+- `/worldgen_editor preset <name>` — switch preset by filename (without `.json`).
+- `/worldgen_editor enable` / `disable` — toggle WGE generation for the current world.
+- `/worldgen_editor migrate` — migrate the pinned world snapshot generation version.
 
 ## License
 

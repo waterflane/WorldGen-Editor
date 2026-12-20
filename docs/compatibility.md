@@ -1,8 +1,12 @@
-# Compatibility on Minecraft 1.20.1
+# Compatibility on Minecraft 1.20.1 (Forge)
 
-This branch targets **Forge 47.4.20**, the tested loader version, and Java 17 or newer. The table lists the versions used in the compatibility checks.
+This branch targets **Forge 47.4.20** and **Java 17 or newer**.
 
-| Project | Tested version |
+## Tested Worldgen Mods
+
+The following mods and combinations have been verified against WGE world generation (`generation_version` 3–5) and the exact Java preview:
+
+| Mod / Dependency | Tested Version |
 | --- | --- |
 | Biomes O' Plenty | `19.0.0.96` |
 | TerraBlender | `3.0.1.11` |
@@ -11,10 +15,19 @@ This branch targets **Forge 47.4.20**, the tested loader version, and Java 17 or
 | Tectonic | `3.0.17` |
 | Lithostitched | `1.4.12-forge-20.1` |
 
-The recorded matrix includes each of TerraBlender, Biomes O' Plenty, Terralith and Tectonic with its required dependencies, as well as Terralith + Tectonic, Biomes O' Plenty + Terralith, Biomes O' Plenty + Tectonic, and the full set. See the [dependency lock](../tools/compatibility-lock.json), [world checks](../tools/compatibility-results.json), and [preview comparisons](../tools/modded-preview-verification.json).
+### Verified Mod Combinations
 
-## Exact preview
+- TerraBlender (standalone)
+- Biomes O' Plenty (with GlitchCore + TerraBlender)
+- Terralith (with Lithostitched)
+- Tectonic (with Lithostitched)
+- Terralith + Tectonic ("Terratonic")
+- Biomes O' Plenty + Terralith
+- Biomes O' Plenty + Tectonic
+- Full combined stack (Biomes O' Plenty + Terralith + Tectonic + TerraBlender + Lithostitched)
 
-The preview samples biome IDs at block coordinates and base terrain heights for the selected Minecraft version, seed and WGE preset. Base heights come from the noise generator before Minecraft applies structures, carvers or decoration. The verified modded comparisons cover the default Overworld preset (`minecraft:normal`) and the resource fingerprints in the report. The standalone Minecraft + WGE profile remains available.
+## Exact Preview Notes
 
-The modded runtime accepts WGE generation versions 3–5. An imported modpack is unverified unless its resource fingerprint matches a recorded comparison. Alternate world presets are displayed as unverified.
+- **Minecraft 1.20.1 · Forge** runs as a native `forge-1.20.1` runtime target in the companion previewer (`Minecraft + WGE` mode).
+- Live arbitrary modpack folder import in the previewer UI is currently exclusive to the `1.21.1 · NeoForge` runtime.
+- Both `1.21.1` and `1.20.1` share identical `generation_version: 5` preset and `.wge.json` map formats.
