@@ -19,7 +19,7 @@
 
 <p align="center">
   <img src="docs/images/preview-hero-biomes.png" alt="Lagoon map in WorldGen Editor Preview with relief shading and Y height readout" width="49%">
-  <img src="docs/images/ingame-island-coast.png" alt="Generated Lagoon coast in Minecraft 1.21.1" width="49%">
+  <img src="docs/images/ingame-lagoon-bay.png" alt="Generated Lagoon channel and bay in Minecraft 1.21.1" width="49%">
 </p>
 
 ## Features
@@ -38,9 +38,13 @@
 | :---: | :---: |
 | <img src="docs/images/preview-painting-layers.png" alt="Separate Painted land and Painted ocean layers"> | <img src="docs/images/preview-assembled-objects.png" alt="Assembled outlined_island and outlined_ocean with Warm ocean climate"> |
 
-| World Type Selection (`WGE: Lagoon`) | Aerial View in Minecraft 1.21.1 |
+| World Type Selection (`WGE: Lagoon`) | Lagoon Aerial View in Minecraft 1.21.1 |
 | :---: | :---: |
-| <img src="docs/images/ingame-world-types.png" alt="WGE: Lagoon selected on Create New World screen"> | <img src="docs/images/ingame-lagoon-overview.png" alt="Lagoon island generated in Minecraft 1.21.1"> |
+| <img src="docs/images/ingame-world-types.png" alt="WGE: Lagoon selected on Create New World screen"> | <img src="docs/images/ingame-lagoon-overview.png" alt="Full Lagoon island aerial view generated in Minecraft 1.21.1"> |
+
+| Small Island Aerial View in Minecraft 1.21.1 | Lagoon Channel & Bay in Minecraft 1.21.1 |
+| :---: | :---: |
+| <img src="docs/images/ingame-island-coast.png" alt="Full Small Island aerial view generated in Minecraft 1.21.1"> | <img src="docs/images/ingame-lagoon-bay.png" alt="Lagoon channel and central bay generated in Minecraft 1.21.1"> |
 
 ## Requirements
 
