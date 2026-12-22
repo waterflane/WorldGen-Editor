@@ -21,13 +21,13 @@ Create custom island worlds, lagoons, and archipelagos in Minecraft 1.20.1 from 
 | Minecraft | `1.20.1` |
 | Forge | `47.4.20` (tested) |
 | Java | `17` or newer |
-| WorldGen Editor | `0.4.0-b1` |
+| WorldGen Editor | `0.4.0` |
 
 See [Compatibility](docs/compatibility.md) for tested mod versions.
 
 ## Quick Start
 
-1. Place the WorldGen Editor `0.4.0-b1` Forge JAR in your instance's `mods/` directory and launch Minecraft.
+1. Place the WorldGen Editor `0.4.0` Forge JAR in your instance's `mods/` directory and launch Minecraft.
 2. Put an exported `.json` preset or `.wge.json` editor project in `config/worldgen_editor/presets/`, or choose a built-in preset.
 3. In **Create New World → World**, cycle **World Type** to **`WGE: <map name>`**. Enter the same numeric seed as in the previewer to reproduce the layout.
 

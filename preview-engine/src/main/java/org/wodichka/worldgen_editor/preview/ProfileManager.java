@@ -38,8 +38,8 @@ public final class ProfileManager implements AutoCloseable {
     }
     private boolean current(JsonObject profile)throws IOException {
         return profile.has("runtime_revision")&&profile.get("runtime_revision").getAsInt()==3
-            &&profile.has("wge_sha256")&&profile.get("wge_sha256").getAsString().equals(artifactHash("worldgen-editor-forge-0.4.0-b1.jar"))
-            &&profile.has("preview_runtime_sha256")&&profile.get("preview_runtime_sha256").getAsString().equals(artifactHash("worldgen-editor-forge-0.4.0-b1-preview-runtime.jar"));
+            &&profile.has("wge_sha256")&&profile.get("wge_sha256").getAsString().equals(artifactHash("worldgen-editor-forge-0.4.0.jar"))
+            &&profile.has("preview_runtime_sha256")&&profile.get("preview_runtime_sha256").getAsString().equals(artifactHash("worldgen-editor-forge-0.4.0-preview-runtime.jar"));
     }
     private final HttpClient http=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build();
     private final ExecutorService imports=Executors.newSingleThreadExecutor();
@@ -124,12 +124,12 @@ public final class ProfileManager implements AutoCloseable {
             if(Set.of("worldgen_editor","wge_preview_runtime","wge_compatibility_verification","wge_release_verification").contains(modId)||metadata.has("client_only")||CLIENT.contains(modId)){
                 metadata.addProperty("reason",modId.startsWith("wge_")||modId.equals("worldgen_editor")?"Replaced by current WGE runtime":"Client-only mod");excluded.add(metadata);Files.delete(file);
             }else mods.add(metadata);
-        }}profile.add("mods",mods);profile.add("excluded",excluded);profile.addProperty("minecraft","1.20.1");profile.addProperty("wge_version","0.4.0-b1");
+        }}profile.add("mods",mods);profile.add("excluded",excluded);profile.addProperty("minecraft","1.20.1");profile.addProperty("wge_version","0.4.0");
         // Hash effective inputs after exclusions, before build artifacts are introduced.
         var digest=MessageDigest.getInstance("SHA-256");digest.update("forge-preview-launcher-1".getBytes(StandardCharsets.UTF_8));try(var paths=Files.walk(snapshot)){for(var file:paths.filter(Files::isRegularFile).sorted().toList()){
             digest.update(snapshot.relativize(file).toString().replace('\\','/').getBytes(StandardCharsets.UTF_8));digest.update(HexFormat.of().parseHex(hash(file,"SHA-256")));
         }}digest.update(profile.get("forge").getAsString().getBytes(StandardCharsets.UTF_8));
-        profile.addProperty("wge_sha256",artifactHash("worldgen-editor-forge-0.4.0-b1.jar"));profile.addProperty("preview_runtime_sha256",artifactHash("worldgen-editor-forge-0.4.0-b1-preview-runtime.jar"));
+        profile.addProperty("wge_sha256",artifactHash("worldgen-editor-forge-0.4.0.jar"));profile.addProperty("preview_runtime_sha256",artifactHash("worldgen-editor-forge-0.4.0-preview-runtime.jar"));
         digest.update(HexFormat.of().parseHex(profile.get("wge_sha256").getAsString()));digest.update(HexFormat.of().parseHex(profile.get("preview_runtime_sha256").getAsString()));
         profile.addProperty("fingerprint",HexFormat.of().formatHex(digest.digest()));
         phase(state,"preparing runtime");

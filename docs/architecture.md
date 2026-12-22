@@ -22,7 +22,7 @@ Target **Java 17** (with Gradle daemon running on Java 21 for Loom toolchain) an
 ```
 
 - `check` runs `:common` and `:preview-engine` test suites.
-- `releaseJars` writes the loader-ready mod JAR to `release/worldgen-editor-forge-1.20.1-0.4.0-b1.jar`.
+- `releaseJars` writes the loader-ready mod JAR to `release/worldgen-editor-forge-1.20.1-0.4.0.jar`.
 
 ## Companion Preview Setup
 

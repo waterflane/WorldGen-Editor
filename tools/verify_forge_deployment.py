@@ -12,7 +12,7 @@ if __name__=='__main__':
     with zipfile.ZipFile(addon,'w') as jar:jar.writestr('META-INF/mods.toml','modLoader="javafml"\n[[dependencies.worldgen_addon]]\nmodId="worldgen_editor"\nmandatory=true\nversionRange="[0.4.0,)"\n[[mods]]\nmodId="worldgen_addon"\nversion="1.0"\n')
     original=digest(addon);old=digest(previous);result=deploy(profile);assert result.returncode==0,result.stdout+result.stderr
     assert addon.exists() and digest(addon)==original,'Deployment removed a mod that only depends on WGE'
-    target=mods/'worldgen-editor-forge-1.20.1-0.4.0-b1.jar';assert digest(target)==digest(ROOT/'release'/target.name)
+    target=mods/'worldgen-editor-forge-1.20.1-0.4.0.jar';assert digest(target)==digest(ROOT/'release'/target.name)
     assert not previous.exists() and any(digest(path)==old for path in (ROOT/'build/test-profile-backups').glob('*/previous-wge.jar')),'The previous WGE jar was not backed up'
     combined=mods/'combined-wge-addon.jar'
     with zipfile.ZipFile(combined,'w') as jar:jar.writestr('META-INF/mods.toml','modLoader="javafml"\n[[mods]]\nmodId="worldgen_editor"\nversion="0.4.0"\n[[mods]]\nmodId="worldgen_addon"\nversion="1.0"\n')

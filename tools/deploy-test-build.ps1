@@ -5,8 +5,8 @@ if ([string]::IsNullOrWhiteSpace($Profile)) {
 }
 $taskRoot = Split-Path $PSScriptRoot -Parent
 $taskProperties = Get-Content -LiteralPath (Join-Path $taskRoot 'gradle.properties')
-if ($taskProperties -notcontains 'mod_version=0.4.0-b1' -or $taskProperties -notcontains 'minecraft_version=1.20.1' -or $taskProperties -notcontains 'enabled_platforms=forge') { throw 'Expected WGE 0.4.0-b1 for Minecraft 1.20.1 Forge.' }
-$taskSource = Join-Path $taskRoot 'release/worldgen-editor-forge-1.20.1-0.4.0-b1.jar'
+if ($taskProperties -notcontains 'mod_version=0.4.0' -or $taskProperties -notcontains 'minecraft_version=1.20.1' -or $taskProperties -notcontains 'enabled_platforms=forge') { throw 'Expected WGE 0.4.0 for Minecraft 1.20.1 Forge.' }
+$taskSource = Join-Path $taskRoot 'release/worldgen-editor-forge-1.20.1-0.4.0.jar'
 if (!(Test-Path -LiteralPath $taskSource -PathType Leaf)) { throw 'Run the checked release build first.' }
 $taskProfile = (Resolve-Path -LiteralPath $Profile).Path
 $taskMods = Join-Path $taskProfile 'mods'
@@ -36,10 +36,10 @@ function Read-WgeMetadata([string]$Path) {
 }
 $taskMetadata = Read-WgeMetadata $taskSource
 if (!$taskMetadata -or $taskMetadata -notmatch 'versionRange\s*=\s*"\[1\.20\.1\]"' -or $taskMetadata -notmatch '(?m)^\s*modId\s*=\s*"forge"') { throw 'Release jar has the wrong Minecraft version or loader.' }
-$taskTarget = Join-Path $taskMods 'worldgen-editor-forge-1.20.1-0.4.0-b1.jar'
+$taskTarget = Join-Path $taskMods 'worldgen-editor-forge-1.20.1-0.4.0.jar'
 $taskExisting = @(Get-ChildItem -LiteralPath $taskMods -File -Filter '*.jar' | Where-Object { Read-WgeMetadata $_.FullName })
 if ((Test-Path -LiteralPath $taskTarget) -and $taskExisting.FullName -notcontains $taskTarget) { throw 'The target filename belongs to another mod; refusing replacement.' }
-if ($ValidateOnly) { Write-Output 'Validated Minecraft 1.20.1 Forge 47.4.20 and WGE 0.4.0-b1; no files changed.'; return }
+if ($ValidateOnly) { Write-Output 'Validated Minecraft 1.20.1 Forge 47.4.20 and WGE 0.4.0; no files changed.'; return }
 $taskBackups = Join-Path $taskRoot ('build/test-profile-backups/' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff'))
 $taskPending = Join-Path $taskMods ('wge-' + [guid]::NewGuid().ToString() + '.pending')
 try {
@@ -59,6 +59,6 @@ try {
     }
     throw
 } finally { if (Test-Path -LiteralPath $taskPending) { Remove-Item -LiteralPath $taskPending } }
-Write-Output "Installed WGE 0.4.0-b1: $taskTarget"
+Write-Output "Installed WGE 0.4.0: $taskTarget"
 Write-Output "SHA256: $taskExpected"
 if ($taskExisting.Count) { Write-Output "Previous WGE jars backed up: $taskBackups" }

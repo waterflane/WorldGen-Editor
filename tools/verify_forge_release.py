@@ -10,7 +10,7 @@ JAVA=Path(home)/'bin/java.exe'
 ARGS=RUN/'libraries/net/minecraftforge/forge/1.20.1-47.4.20/win_args.txt'
 if not ARGS.is_file(): raise RuntimeError('Install the Forge 47.4.20 server into build/forge-release-smoke first')
 (RUN/'mods').mkdir(exist_ok=True)
-shutil.copyfile(ROOT/'forge/build/libs/worldgen-editor-forge-0.4.0-b1.jar',RUN/'mods/worldgen-editor-forge-0.4.0-b1.jar')
+shutil.copyfile(ROOT/'forge/build/libs/worldgen-editor-forge-0.4.0.jar',RUN/'mods/worldgen-editor-forge-0.4.0.jar')
 (RUN/'eula.txt').write_text('eula=true\n',encoding='utf-8')
 world='world-'+str(time.time_ns())
 (RUN/'server.properties').write_text('level-name='+world+'\nlevel-type=worldgen_editor:'+args.preset+'\nlevel-seed='+args.seed+'\nonline-mode=false\nserver-ip=127.0.0.1\nserver-port=0\nview-distance=2\nsimulation-distance=2\ngenerate-structures=false\nmax-tick-time=180000\n',encoding='utf-8')
@@ -23,7 +23,7 @@ pack=RUN/world/'datapacks/wge_verification';data=pack/'data/worldgen_editor/worl
 (pack/'pack.mcmeta').write_text(json.dumps({'pack':{'pack_format':15,'description':'Isolated WGE verification'}}),encoding='utf-8')
 preset_resource=json.loads((ROOT/'common/src/main/resources/data/worldgen_editor/worldgen/world_preset'/ (args.preset+'.json')).read_text(encoding='utf-8'));preset_resource['dimensions']['minecraft:overworld']['generator']['biome_source']['generation_version']=args.generation_version
 (data/(args.preset+'.json')).write_text(json.dumps(preset_resource),encoding='utf-8')
-if args.preview_url: shutil.copyfile(ROOT/'forge/build/libs/worldgen-editor-forge-0.4.0-b1-verification.jar',RUN/'mods/worldgen-editor-forge-0.4.0-b1-verification.jar')
+if args.preview_url: shutil.copyfile(ROOT/'forge/build/libs/worldgen-editor-forge-0.4.0-verification.jar',RUN/'mods/worldgen-editor-forge-0.4.0-verification.jar')
 preset.write_text(json.dumps(config),encoding='utf-8')
 
 def boot(label):

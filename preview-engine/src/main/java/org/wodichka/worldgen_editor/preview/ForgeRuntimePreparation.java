@@ -19,8 +19,8 @@ final class ForgeRuntimePreparation {
     }
     static void prepare(Path root,Path snapshot,String version,Consumer<Process> running,Runnable checkpoint)throws Exception {
         checkpoint.run();
-        Path wge=root.resolve("forge/build/libs/worldgen-editor-forge-0.4.0-b1.jar");
-        Path preview=root.resolve("forge/build/libs/worldgen-editor-forge-0.4.0-b1-preview-runtime.jar");
+        Path wge=root.resolve("forge/build/libs/worldgen-editor-forge-0.4.0.jar");
+        Path preview=root.resolve("forge/build/libs/worldgen-editor-forge-0.4.0-preview-runtime.jar");
         if(!Files.isRegularFile(wge)||!Files.isRegularFile(preview))throw new IOException("Prepare the current Forge runtime with start-preview.ps1 -Prepare");
         Path cache=root.resolve("build/forge-preview-runtimes").resolve("1.20.1-"+version);
         Path installed=cache.resolve("libraries/net/minecraftforge/forge/1.20.1-"+version+"/win_args.txt");

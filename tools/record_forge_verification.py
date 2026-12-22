@@ -19,9 +19,9 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser();parser.add_argument('--site',type=Path,default=Path(os.environ.get('WGE_PREVIEW_SITE',ROOT.parent/'WorldGen Editor Preview')));args=parser.parse_args()
     api=read('build/forge-preview-checks.json');matrix2=read('build/forge-parity-2-g5-procedural-results.json');matrix2.update(read('build/forge-unaffected-seed2.json'));matrix2.update(read('build/forge-expanded-points.json'))
     matrix3=read('build/forge-parity-3-g5-outlined-results.json');matrix3.update(read('build/forge-unaffected-seed3.json'))
-    wge=sha('forge/build/libs/worldgen-editor-forge-0.4.0-b1.jar');helper=sha('forge/build/libs/worldgen-editor-forge-0.4.0-b1-preview-runtime.jar')
-    assert wge==sha('release/worldgen-editor-forge-1.20.1-0.4.0-b1.jar'),'Release and tested jars differ'
-    report={'schema':2,'minecraft':'1.20.1','loader':'forge','loader_version':'47.4.20','java':17,'mod_version':'0.4.0-b1','protocol':4,'release_sha256':wge,'runtime_sha256':helper,'scope':{'world_presets':['minecraft:normal'],'preview':['block-refined biomes','base surface heights'],'finished_chunk_controls':True,'structures_in_preview':False,'decorations_in_preview':False},'profiles':{}}
+    wge=sha('forge/build/libs/worldgen-editor-forge-0.4.0.jar');helper=sha('forge/build/libs/worldgen-editor-forge-0.4.0-preview-runtime.jar')
+    assert wge==sha('release/worldgen-editor-forge-1.20.1-0.4.0.jar'),'Release and tested jars differ'
+    report={'schema':2,'minecraft':'1.20.1','loader':'forge','loader_version':'47.4.20','java':17,'mod_version':'0.4.0','protocol':4,'release_sha256':wge,'runtime_sha256':helper,'scope':{'world_presets':['minecraft:normal'],'preview':['block-refined biomes','base surface heights'],'finished_chunk_controls':True,'structures_in_preview':False,'decorations_in_preview':False},'profiles':{}}
     compatibility={}
     for name in PROFILES:
         manifest=read('build/preview-profiles/supported-'+name+'/profile.json');assert manifest['wge_sha256']==wge and manifest['preview_runtime_sha256']==helper,name
