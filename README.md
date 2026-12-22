@@ -41,4 +41,4 @@ See [Compatibility](docs/compatibility.md) for tested mod versions.
 
 ## License
 
-[CC BY-NC-SA 4.0](LICENSE.txt).
+Copyright © 2026 **waterflane**. Licensed under the [Apache License 2.0](LICENSE.txt).

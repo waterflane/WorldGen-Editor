@@ -1,6 +1,6 @@
 modLoader="javafml"
 loaderVersion="[47,)"
-license="CC-BY-NC-SA-4.0"
+license="Apache-2.0"
 [[mods]]
 modId="wge_preview_runtime"
 version="0.4.0"
