@@ -158,4 +158,4 @@ The browser-only island-mask mode remains available by opening `index.html`, wit
 
 ## License
 
-CC BY-NC-SA 4.0; see [LICENSE.txt](LICENSE.txt).
+Copyright © 2026 **waterflane**. Licensed under the [Apache License 2.0](LICENSE.txt).
