@@ -9,7 +9,7 @@
 [![Minecraft](https://img.shields.io/badge/Minecraft-1.21.1%20%7C%201.20.1-2ea44f?style=flat-square)](docs/compatibility.md)
 [![Loaders](https://img.shields.io/badge/Loaders-NeoForge%20%7C%20Forge-orange?style=flat-square)](docs/compatibility.md)
 [![Version](https://img.shields.io/badge/Version-0.4.0-blue?style=flat-square)](#requirements)
-[![License](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-lightgrey?style=flat-square)](LICENSE.txt)
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue?style=flat-square)](LICENSE.txt)
 
 [Features](#features) · [Screenshots](#screenshots) · [Quick Start](#quick-start) · [Compatibility](docs/compatibility.md) · [Map Format](docs/map-format.md) · [Architecture](docs/architecture.md) · [Companion Preview](https://github.com/waterflane/WorldGen-Editor-Preview) · [Wiki](https://github.com/waterflane/WorldGen-Editor/wiki)
 
@@ -90,4 +90,4 @@ See [Compatibility](docs/compatibility.md) for the full list of tested worldgen 
 
 ## License
 
-[CC BY-NC-SA 4.0](LICENSE.txt).
+Copyright © 2026 **waterflane**. Licensed under the [Apache License 2.0](LICENSE.txt).
