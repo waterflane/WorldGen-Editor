@@ -8,7 +8,7 @@
 
 [![Minecraft](https://img.shields.io/badge/Minecraft-1.21.1%20%7C%201.20.1-2ea44f?style=flat-square)](docs/compatibility.md)
 [![Loaders](https://img.shields.io/badge/Loaders-NeoForge%20%7C%20Forge-orange?style=flat-square)](docs/compatibility.md)
-[![Version](https://img.shields.io/badge/Version-0.4.0--b1-blue?style=flat-square)](#requirements)
+[![Version](https://img.shields.io/badge/Version-0.4.0-blue?style=flat-square)](#requirements)
 [![License](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-lightgrey?style=flat-square)](LICENSE.txt)
 
 [Features](#features) · [Screenshots](#screenshots) · [Quick Start](#quick-start) · [Compatibility](docs/compatibility.md) · [Map Format](docs/map-format.md) · [Architecture](docs/architecture.md) · [Companion Preview](https://github.com/waterflane/WorldGen-Editor-Preview) · [Wiki](https://github.com/waterflane/WorldGen-Editor/wiki)
@@ -53,13 +53,13 @@
 | **Minecraft** | `1.21.1` | `1.20.1` |
 | **Mod Loader** | NeoForge `21.1.230–21.1.x` | Forge `47.4.20` |
 | **Java** | `21+` | `17+` |
-| **Mod Version** | `0.4.0-b1` | `0.4.0-b1` |
+| **Mod Version** | `0.4.0` | `0.4.0` |
 
 See [Compatibility](docs/compatibility.md) for the full list of tested worldgen mods (`Biomes O' Plenty`, `Terralith`, `Tectonic`, `TerraBlender`, `Lithostitched`).
 
 ## Quick Start
 
-1. Install the **WorldGen Editor `0.4.0-b1`** JAR in your instance's `mods/` directory and launch Minecraft.
+1. Install the **WorldGen Editor `0.4.0`** JAR in your instance's `mods/` directory and launch Minecraft.
 2. Create a new world, open **Create New World → World**, and cycle **World Type** to a built-in preset:
    - **`WGE: Lagoon`** — cold coastal lagoon island with custom shoreline (`generation_version: 5`)
    - **`WGE: Islands`** — mixed spawn island, central strait, eastern highlands, and western archipelago

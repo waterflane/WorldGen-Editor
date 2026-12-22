@@ -32,7 +32,7 @@ Target **Java 21+** and **NeoForge 21.1.230+**. From the repository root:
 ```
 
 - `check` runs `:common` parity/config/coast/painted/preset/state tests and `:preview-engine` context/import/climate tests.
-- `releaseJars` writes the loader-ready mod JAR to `release/worldgen-editor-neoforge-0.4.0-b1.jar`.
+- `releaseJars` writes the loader-ready mod JAR to `release/worldgen-editor-neoforge-0.4.0.jar`.
 
 ## Companion Preview Setup
 

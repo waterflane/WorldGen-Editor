@@ -10,7 +10,7 @@ lock=json.loads((root/'tools/compatibility-lock.json').read_text(encoding='utf-8
 for artifact in lock:
     if artifact['project'] in ('biomes-o-plenty','glitchcore','terrablender'):
         shutil.copyfile(root/'neoforge/build/compatibility-libs'/artifact['filename'],source/'mods'/artifact['filename'])
-release=root/'release/worldgen-editor-neoforge-0.4.0-b1.jar'
+release=root/'release/worldgen-editor-neoforge-0.4.0.jar'
 if release.exists(): shutil.copyfile(release,source/'mods'/release.name)
 (source/'config').mkdir();(source/'config/worldgen-sentinel.json').write_text('{"sentinel":42}',encoding='utf-8')
 (source/'saves').mkdir();(source/'saves/DONT_COPY').write_text('not a user save',encoding='utf-8')
