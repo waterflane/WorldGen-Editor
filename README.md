@@ -177,6 +177,4 @@ Open `index.html` in a browser to preview island masks without generating Minecr
 
 ## License
 
-WorldGen Editor is licensed under the Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License.
-
-See [LICENSE.txt](LICENSE.txt).
+Copyright © 2026 **waterflane**. WorldGen Editor is licensed under the [Apache License 2.0](LICENSE.txt).
