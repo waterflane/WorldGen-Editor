@@ -1,0 +1,266 @@
+{
+  "schema": 1,
+  "profiles": {
+    "supported-combined": {
+      "resources": "neoforge-preview-3-269d0728f319ce5443b2f059c319a4d2d52a4feeee11324bd95400d8b7ebca40",
+      "status": "verified",
+      "cases": [
+        {
+          "profile": "supported-combined",
+          "resources": "neoforge-preview-3-269d0728f319ce5443b2f059c319a4d2d52a4feeee11324bd95400d8b7ebca40",
+          "seed": "2",
+          "generation_version": 5,
+          "world_preset": "minecraft:normal",
+          "biome_samples": 160,
+          "base_height_samples": 40,
+          "category_context_samples": 416,
+          "finished_chunks": 15,
+          "mismatches": 0,
+          "multiple_sessions_without_restart": true,
+          "pinned_snapshot": true,
+          "biome_namespaces": [
+            "biomesoplenty",
+            "minecraft",
+            "terralith"
+          ],
+          "reopened_world": false,
+          "elapsed_seconds": 62.56,
+          "map": "base"
+        },
+        {
+          "profile": "supported-combined",
+          "resources": "neoforge-preview-3-269d0728f319ce5443b2f059c319a4d2d52a4feeee11324bd95400d8b7ebca40",
+          "seed": "2",
+          "generation_version": 5,
+          "world_preset": "minecraft:normal",
+          "biome_samples": 160,
+          "base_height_samples": 40,
+          "category_context_samples": 416,
+          "finished_chunks": 15,
+          "mismatches": 0,
+          "multiple_sessions_without_restart": true,
+          "pinned_snapshot": true,
+          "biome_namespaces": [
+            "minecraft",
+            "terralith"
+          ],
+          "reopened_world": false,
+          "elapsed_seconds": 63.58,
+          "map": "coast"
+        },
+        {
+          "profile": "supported-combined",
+          "resources": "neoforge-preview-3-269d0728f319ce5443b2f059c319a4d2d52a4feeee11324bd95400d8b7ebca40",
+          "seed": "3",
+          "generation_version": 5,
+          "world_preset": "minecraft:normal",
+          "biome_samples": 160,
+          "base_height_samples": 40,
+          "category_context_samples": 416,
+          "finished_chunks": 15,
+          "mismatches": 0,
+          "multiple_sessions_without_restart": true,
+          "pinned_snapshot": true,
+          "biome_namespaces": [
+            "biomesoplenty",
+            "minecraft",
+            "terralith"
+          ],
+          "reopened_world": true,
+          "elapsed_seconds": 59.77,
+          "map": "coast"
+        }
+      ],
+      "restart_fingerprint_stable": true
+    },
+    "supported-terrablender": {
+      "resources": "neoforge-preview-3-df084b109f951b1e259a4210cca8bc19cb02805648e0275ae5fc2ec6378a4756",
+      "status": "verified",
+      "cases": [
+        {
+          "profile": "supported-terrablender",
+          "resources": "neoforge-preview-3-df084b109f951b1e259a4210cca8bc19cb02805648e0275ae5fc2ec6378a4756",
+          "seed": "2",
+          "generation_version": 5,
+          "world_preset": "minecraft:normal",
+          "biome_samples": 160,
+          "base_height_samples": 40,
+          "category_context_samples": 160,
+          "finished_chunks": 15,
+          "mismatches": 0,
+          "multiple_sessions_without_restart": true,
+          "pinned_snapshot": true,
+          "biome_namespaces": [
+            "minecraft"
+          ],
+          "reopened_world": false,
+          "elapsed_seconds": 44.75,
+          "map": "base"
+        }
+      ],
+      "restart_fingerprint_stable": true
+    },
+    "supported-bop": {
+      "resources": "neoforge-preview-3-86bdbbcf1becc1c715e6687e51f3194574869f74d76d1486b78e1ac0161d7a0b",
+      "status": "verified",
+      "cases": [
+        {
+          "profile": "supported-bop",
+          "resources": "neoforge-preview-3-86bdbbcf1becc1c715e6687e51f3194574869f74d76d1486b78e1ac0161d7a0b",
+          "seed": "2",
+          "generation_version": 5,
+          "world_preset": "minecraft:normal",
+          "biome_samples": 160,
+          "base_height_samples": 40,
+          "category_context_samples": 320,
+          "finished_chunks": 15,
+          "mismatches": 0,
+          "multiple_sessions_without_restart": true,
+          "pinned_snapshot": true,
+          "biome_namespaces": [
+            "biomesoplenty",
+            "minecraft"
+          ],
+          "reopened_world": false,
+          "elapsed_seconds": 50.91,
+          "map": "base"
+        }
+      ]
+    },
+    "supported-terralith": {
+      "resources": "neoforge-preview-3-2025a4fc111ac7c7472b458ce0ccb10fe8adcf8d20e5445e32940bc5644e8fe5",
+      "status": "verified",
+      "cases": [
+        {
+          "profile": "supported-terralith",
+          "resources": "neoforge-preview-3-2025a4fc111ac7c7472b458ce0ccb10fe8adcf8d20e5445e32940bc5644e8fe5",
+          "seed": "2",
+          "generation_version": 5,
+          "world_preset": "minecraft:normal",
+          "biome_samples": 160,
+          "base_height_samples": 40,
+          "category_context_samples": 256,
+          "finished_chunks": 15,
+          "mismatches": 0,
+          "multiple_sessions_without_restart": true,
+          "pinned_snapshot": true,
+          "biome_namespaces": [
+            "minecraft",
+            "terralith"
+          ],
+          "reopened_world": false,
+          "elapsed_seconds": 50.72,
+          "map": "base"
+        }
+      ]
+    },
+    "supported-tectonic": {
+      "resources": "neoforge-preview-3-973f49d5426f514e9a0934b6903443da5ffcfcca9f17fca0d0800bdaea1c73ed",
+      "status": "verified",
+      "cases": [
+        {
+          "profile": "supported-tectonic",
+          "resources": "neoforge-preview-3-973f49d5426f514e9a0934b6903443da5ffcfcca9f17fca0d0800bdaea1c73ed",
+          "seed": "2",
+          "generation_version": 5,
+          "world_preset": "minecraft:normal",
+          "biome_samples": 160,
+          "base_height_samples": 40,
+          "category_context_samples": 160,
+          "finished_chunks": 15,
+          "mismatches": 0,
+          "multiple_sessions_without_restart": true,
+          "pinned_snapshot": true,
+          "biome_namespaces": [
+            "minecraft"
+          ],
+          "reopened_world": false,
+          "elapsed_seconds": 45.98,
+          "map": "base"
+        }
+      ]
+    },
+    "supported-terratonic": {
+      "resources": "neoforge-preview-3-3d5471f34b4a37cea42451db9ffb11c064e7901f767a9739c518b54e8258819c",
+      "status": "verified",
+      "cases": [
+        {
+          "profile": "supported-terratonic",
+          "resources": "neoforge-preview-3-3d5471f34b4a37cea42451db9ffb11c064e7901f767a9739c518b54e8258819c",
+          "seed": "2",
+          "generation_version": 5,
+          "world_preset": "minecraft:normal",
+          "biome_samples": 160,
+          "base_height_samples": 40,
+          "category_context_samples": 256,
+          "finished_chunks": 15,
+          "mismatches": 0,
+          "multiple_sessions_without_restart": true,
+          "pinned_snapshot": true,
+          "biome_namespaces": [
+            "minecraft",
+            "terralith"
+          ],
+          "reopened_world": false,
+          "elapsed_seconds": 61.34,
+          "map": "base"
+        }
+      ]
+    },
+    "supported-bop_terralith": {
+      "resources": "neoforge-preview-3-21c41ac6e49d6d4de26f9f9646b9d52b7ee314ad995755e45a33b0fa137525db",
+      "status": "verified",
+      "cases": [
+        {
+          "profile": "supported-bop_terralith",
+          "resources": "neoforge-preview-3-21c41ac6e49d6d4de26f9f9646b9d52b7ee314ad995755e45a33b0fa137525db",
+          "seed": "2",
+          "generation_version": 5,
+          "world_preset": "minecraft:normal",
+          "biome_samples": 160,
+          "base_height_samples": 40,
+          "category_context_samples": 416,
+          "finished_chunks": 15,
+          "mismatches": 0,
+          "multiple_sessions_without_restart": true,
+          "pinned_snapshot": true,
+          "biome_namespaces": [
+            "biomesoplenty",
+            "minecraft",
+            "terralith"
+          ],
+          "reopened_world": false,
+          "elapsed_seconds": 52.95,
+          "map": "base"
+        }
+      ]
+    },
+    "supported-bop_tectonic": {
+      "resources": "neoforge-preview-3-c9809143e7aca766d72c40a3b8e8f53c1b068be41adff2a6ab903b3abe7b1307",
+      "status": "verified",
+      "cases": [
+        {
+          "profile": "supported-bop_tectonic",
+          "resources": "neoforge-preview-3-c9809143e7aca766d72c40a3b8e8f53c1b068be41adff2a6ab903b3abe7b1307",
+          "seed": "2",
+          "generation_version": 5,
+          "world_preset": "minecraft:normal",
+          "biome_samples": 160,
+          "base_height_samples": 40,
+          "category_context_samples": 320,
+          "finished_chunks": 15,
+          "mismatches": 0,
+          "multiple_sessions_without_restart": true,
+          "pinned_snapshot": true,
+          "biome_namespaces": [
+            "biomesoplenty",
+            "minecraft"
+          ],
+          "reopened_world": false,
+          "elapsed_seconds": 58.58,
+          "map": "base"
+        }
+      ]
+    }
+  }
+}

@@ -9,6 +9,10 @@ import java.nio.charset.StandardCharsets;
 
 public final class IslandConfigLoaderTest {
     public static void main(String[] args) throws Exception {
+        goldenMasks();
+        IslandOutlineTest.run();
+        rejectsUnsafeNumbers();
+        roundTripsSnapshot();
         parsesMainPresetConfig();
         bundledPresetsParse();
         parsesSimpleConfig();
@@ -30,23 +34,93 @@ public final class IslandConfigLoaderTest {
         sampleInfoReportsSources();
         archipelagoMaskIsDeterministic();
         islandMaskIsDeterministic();
+        presetEnabledPrecedence();
+        loadsEditorProjectAsPreset();
+        oceanTemperatureRoundTrip();
+    }
+
+    private static void oceanTemperatureRoundTrip() throws Exception {
+        var root=JsonParser.parseString("{\"enabled\":true,\"entries\":[]}").getAsJsonObject();
+        assertTrue(IslandConfigLoader.parse(root).oceanTemperature()==null,"absent ocean temperature must remain default");
+        assertTrue(!IslandConfigLoader.toJson(IslandConfigLoader.parse(root)).has("ocean_temperature"),"default ocean temperature must be omitted");
+        for(String value:new String[]{"temperate","cold","warm"}) {
+            root.addProperty("ocean_temperature",value);var config=IslandConfigLoader.parse(root);
+            assertTrue(IslandConfigLoader.parse(IslandConfigLoader.toJson(config)).equals(config),"ocean temperature failed round trip");
+            assertTrue(config.withEnabled(false).oceanTemperature()==config.oceanTemperature(),"enable toggle lost ocean temperature");
+            var project=JsonParser.parseString("{\"format\":\"wge-map-project\",\"version\":1}").getAsJsonObject();project.add("config",root);
+            assertTrue(PresetDocument.parse(project).config().oceanTemperature()==config.oceanTemperature(),"project lost ocean temperature");
+        }
+        for(String invalid:new String[]{"null","3","true","\"standard\"","\"hot\"","\"\"","{}"}) {
+            root.add("ocean_temperature",JsonParser.parseString(invalid));
+            try{IslandConfigLoader.parse(root);throw new AssertionError("Invalid ocean_temperature accepted: "+invalid);}catch(IslandConfigException expected){}
+        }
+    }
+
+    private static void loadsEditorProjectAsPreset() throws Exception {
+        var project=JsonParser.parseString("""
+            {"format":"wge-map-project","version":1,"seed":"42","config":{
+             "enabled":true,"entries":[],"generation_version":3,
+             "painted_map":{"version":1,"step":4,"size":64,"tiles":[]}},"editor":{}}
+            """).getAsJsonObject();
+        var parsed=IslandConfigLoader.resolvePreset(WorldgenEditorConfig.DEFAULT,project,true);
+        assertTrue(parsed.paintedMap()!=null&&parsed.enabled(),"editor project was not recognized as a painted preset");
+    }
+
+    private static void presetEnabledPrecedence() throws Exception {
+        var preset=JsonParser.parseString("{\"enabled\":false,\"entries\":[]}").getAsJsonObject();
+        assertTrue(IslandConfigLoader.resolvePreset(WorldgenEditorConfig.DEFAULT,preset,false).enabled(),"legacy preset precedence changed");
+        assertTrue(!IslandConfigLoader.resolvePreset(WorldgenEditorConfig.DEFAULT,preset,true).enabled(),"v3 ignored explicit preset enabled:false");
+        preset.remove("enabled");
+        assertTrue(IslandConfigLoader.resolvePreset(WorldgenEditorConfig.DEFAULT,preset,true).enabled(),"v3 absent enabled must mean true");
+        assertTrue(!IslandConfigLoader.resolvePreset(new WorldgenEditorConfig(false,"default"),preset,true).enabled(),"global disable must dominate presets");
+    }
+
+    private static void goldenMasks() throws Exception {
+        var cases = readResource("/legacy-mask.json").getAsJsonArray();
+        for (var item : cases) {
+            var object = item.getAsJsonObject();
+            IslandMask mask = new IslandMask(IslandConfigLoader.parse(object.get("config")), Long.parseLong(object.get("seed").getAsString()));
+            for (var point : object.getAsJsonArray("points")) {
+                var values = point.getAsJsonArray();
+                assertTrue(Double.compare(mask.sample(values.get(0).getAsInt(), values.get(1).getAsInt()), values.get(2).getAsDouble()) == 0, "legacy mask changed");
+            }
+        }
+    }
+
+    private static void roundTripsSnapshot() throws Exception {
+        for (String name : java.util.List.of("default", "lagoon", "small_island")) {
+            var config = IslandConfigLoader.parse(readResource("/assets/worldgen_editor/presets/" + name + ".json"));
+            assertTrue(config.equals(IslandConfigLoader.parse(IslandConfigLoader.toJson(config))), "snapshot must round trip " + name);
+        }
+    }
+
+    private static void rejectsUnsafeNumbers() {
+        for (String extra : java.util.List.of(
+                "\"noise\":{\"first_octave\":1024}", "\"noise\":{\"first_octave\":2147483648}",
+                "\"stretch_x\":1e308", "\"noise\":{\"amplitudes\":[1e308,1e308]}",
+                "\"noise\":{\"scale\":1e308}")) {
+            assertThrows(() -> IslandConfigLoader.parse(JsonParser.parseString("{\"entries\":[{\"x\":0,\"z\":0,\"radius\":100," + extra + "}]}")), "unsafe numeric config must fail");
+        }
     }
 
     private static void parsesMainPresetConfig() throws Exception {
         WorldgenEditorConfig config = IslandConfigLoader.parseMainConfig(JsonParser.parseString("""
                 {
                   "enabled": true,
-                  "active_preset": "archipelago"
+                  "active_preset": "lagoon"
                 }"""));
 
         assertTrue(config.enabled(), "main preset config enabled should parse");
-        assertTrue("archipelago".equals(config.activePreset()), "active_preset should parse");
+        assertTrue("lagoon".equals(config.activePreset()), "active_preset should parse");
     }
 
     private static void bundledPresetsParse() throws Exception {
         assertBundledPresetParses("default");
-        assertBundledPresetParses("archipelago");
+        assertBundledPresetParses("lagoon");
         assertBundledPresetParses("small_island");
+        IslandConfig lagoon = IslandConfigLoader.parse(readResource("/assets/worldgen_editor/presets/lagoon.json"));
+        assertTrue("Lagoon".equals(lagoon.name()), "bundled lagoon preset should be named Lagoon");
+        assertTrue(IslandConfigLoaderTest.class.getResourceAsStream("/assets/worldgen_editor/presets/archipelago.json") == null, "bundled archipelago preset should be removed");
     }
 
     private static void assertBundledPresetParses(String name) throws Exception {

@@ -19,9 +19,20 @@ public final class IslandContinentsFunction implements DensityFunction {
     private static boolean registered;
 
     private final DensityFunction delegate;
+    private final GenerationBinding binding;
 
     public IslandContinentsFunction(DensityFunction delegate) {
+        this(delegate, new GenerationBinding());
+    }
+
+    private IslandContinentsFunction(DensityFunction delegate, GenerationBinding binding) {
         this.delegate = delegate;
+        this.binding = binding;
+    }
+
+    public void bind(GenerationBinding value) { binding.attach(value); }
+    public IslandContinentsFunction withBinding(GenerationBinding value) {
+        return new IslandContinentsFunction(delegate, value);
     }
 
     public static void register() {
@@ -49,7 +60,7 @@ public final class IslandContinentsFunction implements DensityFunction {
     @Override
     public DensityFunction mapAll(Visitor visitor) {
         DensityFunction mapped = delegate.mapAll(visitor);
-        return visitor.apply(new IslandContinentsFunction(mapped));
+        return visitor.apply(new IslandContinentsFunction(mapped, binding));
     }
 
     @Override
@@ -68,12 +79,20 @@ public final class IslandContinentsFunction implements DensityFunction {
     }
 
     private double shape(FunctionContext context, double vanilla) {
-        IslandMask mask = IslandWorldState.mask();
+        GenerationContext snapshot = binding.get();
+        if (snapshot == null) return vanilla;
+        IslandMask mask = snapshot.mask();
         if (mask.isEmpty()) {
             return vanilla;
         }
 
-        double island = mask.sample(context.blockX(), context.blockZ());
+        var sample=mask.sampleInfo(context.blockX(),context.blockZ());
+        double island=NaturalCoast.active(snapshot)?mask.geometry(context.blockX(),context.blockZ()):sample.value();
+        double shaped=legacyShape(island,vanilla);
+        return NaturalCoast.active(snapshot)&&sample.coast()!=null?NaturalCoast.continents(shaped,sample.coast()):shaped;
+    }
+
+    private static double legacyShape(double island,double vanilla){
         if (island <= IslandTerrainHooks.FULL_OCEAN_MASK) {
             double ocean = lerp(-0.82D, -0.46D, smoothstep(IslandTerrainHooks.DEEP_OCEAN_MASK, IslandTerrainHooks.FULL_OCEAN_MASK, island));
             return Math.min(vanilla, ocean);

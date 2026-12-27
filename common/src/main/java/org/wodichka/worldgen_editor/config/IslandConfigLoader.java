@@ -6,6 +6,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
 import org.wodichka.worldgen_editor.Worldgen_editor;
 
 import java.io.IOException;
@@ -24,7 +25,7 @@ public final class IslandConfigLoader {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final String MAIN_DEFAULT_RESOURCE = "/assets/worldgen_editor/default_worldgen_editor.json";
     private static final String PRESET_RESOURCE_ROOT = "/assets/worldgen_editor/presets/";
-    private static final List<String> DEFAULT_PRESETS = List.of("default", "archipelago", "small_island");
+    private static final List<String> DEFAULT_PRESETS = List.of("default", "lagoon", "small_island", "custom_map");
     private static final List<Double> DEFAULT_AMPLITUDES = List.of(1.0D, 0.78D, 0.55D, 0.34D);
     private static final double DEFAULT_NOISE_SCALE = 3.2D;
     private static final int DEFAULT_FIRST_OCTAVE = -1;
@@ -53,24 +54,35 @@ public final class IslandConfigLoader {
     }
 
     public static IslandConfig loadOrCreate(String presetOverride) throws IslandConfigException {
+        return loadOrCreate(presetOverride,false);
+    }
+
+    public static IslandConfig loadOrCreate(String presetOverride,boolean honorPresetEnabled) throws IslandConfigException {
         try {
             ensureDefaultExists();
             if (presetOverride != null && !presetOverride.isBlank()) {
                 WorldgenEditorConfig mainConfig = Files.exists(MAIN_CONFIG_PATH)
                         ? loadMainConfig(MAIN_CONFIG_PATH)
                         : WorldgenEditorConfig.DEFAULT;
-                IslandConfig preset = load(presetPath(presetOverride));
-                return new IslandConfig(mainConfig.enabled(), preset.outerOcean(), preset.entries());
+                return loadPreset(presetPath(presetOverride),mainConfig,honorPresetEnabled);
             } else if (Files.exists(MAIN_CONFIG_PATH)) {
                 WorldgenEditorConfig mainConfig = loadMainConfig(MAIN_CONFIG_PATH);
                 Path presetPath = presetPath(mainConfig.activePreset());
-                IslandConfig preset = load(presetPath);
-                return new IslandConfig(mainConfig.enabled(), preset.outerOcean(), preset.entries());
+                return loadPreset(presetPath,mainConfig,honorPresetEnabled);
             }
             return load(CONFIG_PATH);
         } catch (IOException exception) {
             throw new IslandConfigException("Could not read island config: " + exception.getMessage(), exception);
         }
+    }
+
+    private static IslandConfig loadPreset(Path path,WorldgenEditorConfig main,boolean honorEnabled) throws IOException,IslandConfigException {
+        return resolvePreset(main,PresetDocument.readObject(path),honorEnabled);
+    }
+
+    static IslandConfig resolvePreset(WorldgenEditorConfig main,JsonObject root,boolean honorEnabled) throws IslandConfigException {
+        IslandConfig parsed=PresetDocument.parse(root).config();
+        return parsed.withEnabled(main.enabled()&&(!honorEnabled||parsed.enabled()));
     }
 
     public static void setActivePreset(String presetName) throws IOException, IslandConfigException {
@@ -94,12 +106,8 @@ public final class IslandConfigLoader {
     }
 
     public static IslandConfig load(Path path) throws IOException, IslandConfigException {
-        try (Reader reader = Files.newBufferedReader(path)) {
-            JsonElement root = GSON.fromJson(reader, JsonElement.class);
-            return parse(root);
-        } catch (JsonParseException exception) {
-            throw new IslandConfigException("Invalid JSON in " + path + ": " + exception.getMessage(), exception);
-        }
+        var root=PresetDocument.readObject(path);
+        return root.has("format")||root.has("config")?PresetDocument.parse(root).config():parse(root);
     }
 
     public static Path activeConfigPath() {
@@ -145,6 +153,12 @@ public final class IslandConfigLoader {
     public static Path presetPath(String presetName) throws IslandConfigException {
         validatePresetName(presetName, "active_preset");
         return PRESETS_DIR.resolve(presetName + ".json");
+    }
+
+    public static boolean isSafePresetName(String value) {
+        if(value==null||value.isBlank()||value.length()>180||!value.equals(value.trim())||value.endsWith(".")||value.equals(".")||value.equals(".."))return false;
+        if(value.chars().anyMatch(c->Character.isISOControl(c)||"/\\:<>\"|?*".indexOf(c)>=0))return false;
+        return !value.split("\\.",2)[0].matches("(?i:CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])");
     }
 
     private static void ensureDefaultExists() throws IOException {
@@ -199,21 +213,47 @@ public final class IslandConfigLoader {
         }
     }
 
-    static IslandConfig parse(JsonElement root) throws IslandConfigException {
+    public static IslandConfig parse(JsonElement root) throws IslandConfigException {
         JsonObject object = requireObject(root, "root");
+        String displayName=optionalString(object,"name","","root").trim();
+        if((object.has("name")&&displayName.isBlank())||displayName.length()>120||displayName.chars().anyMatch(Character::isISOControl))throw new IslandConfigException("root.name must contain 1–120 characters without control characters");
         boolean enabled = optionalBoolean(object, "enabled", false, "root");
+        if(object.has("temperature")){
+            var value=object.get("temperature");
+            if(!value.isJsonPrimitive()||!value.getAsJsonPrimitive().isString())throw new IslandConfigException("root.temperature must be a climate ID string");
+            if(!parseTemperature(value.getAsString(),"root").id().equals(value.getAsString()))throw new IslandConfigException("root.temperature must use a canonical climate ID");
+        }
+        IslandTemperature oceanTemperature = null;
+        if (object.has("ocean_temperature")) {
+            String value = optionalString(object, "ocean_temperature", "", "root");
+            oceanTemperature = switch (value) {
+                case "temperate" -> IslandTemperature.TEMPERATE;
+                case "cold" -> IslandTemperature.COLD;
+                case "warm" -> IslandTemperature.WARM;
+                default -> throw new IslandConfigException("root.ocean_temperature must be temperate, cold or warm; omit it for default behavior");
+            };
+        }
         String outerOcean = optionalString(object, "outer_ocean", IslandConfig.DEFAULT_OUTER_OCEAN, "root");
         if (!isValidBiomeId(outerOcean)) {
             throw new IslandConfigException("root.outer_ocean must be a biome id like minecraft:deep_ocean");
         }
         JsonArray entries = requireArray(object, "entries", "root");
+        PaintedMap paintedMap=object.has("painted_map")?PaintedMap.parse(object.get("painted_map")):null;
+        PaintedMap paintedOcean=object.has("painted_ocean")?PaintedMap.parse(object.get("painted_ocean")):null;
+        int paintedTiles=(paintedMap==null?0:paintedMap.tileCount())+(paintedOcean==null?0:paintedOcean.tileCount());
+        if(paintedTiles>PaintedMap.MAX_TILES)throw new IslandConfigException("Combined painted map, painted ocean and outlines exceed 4096 tiles");
         List<IslandEntry> parsedEntries = new ArrayList<>();
 
         for (int index = 0; index < entries.size(); index++) {
             JsonObject entry = requireObject(entries.get(index), "entries[" + index + "]");
             String path = "entries[" + index + "]";
             String name = optionalString(entry, "name", "island_" + (index + 1), path);
-            IslandEntryType type = parseEntryType(optionalString(entry, "type", "island", path), path);
+            String rawType = optionalString(entry, "type", "island", path);
+            IslandEntryType type = parseEntryType(rawType, path);
+            boolean outlinedType=rawType.equalsIgnoreCase("outlined_island")||rawType.equalsIgnoreCase("outlined_ocean");
+            if(outlinedType!=entry.has("outline"))throw new IslandConfigException(path+": outline data requires type outlined_island or outlined_ocean, which requires outline data");
+            if(entry.has("carve_land")&&type!=IslandEntryType.OCEAN)throw new IslandConfigException(path+".carve_land is only supported on ocean objects");
+            boolean carveLand=type!=IslandEntryType.OCEAN||optionalBoolean(entry,"carve_land",true,path);
             JsonObject noise = optionalObject(entry, "noise", path);
             List<Double> amplitudes = noise == null || !has(noise, "amplitudes")
                     ? DEFAULT_AMPLITUDES
@@ -228,12 +268,17 @@ public final class IslandConfigLoader {
             double stretchZ = optionalPositiveDouble(entry, path, 1.0D, "stretch_z");
             double compiledRadiusX = radiusX * stretchX;
             double compiledRadiusZ = radiusZ * stretchZ;
+            if (!Double.isFinite(compiledRadiusX) || !Double.isFinite(compiledRadiusZ)
+                    || compiledRadiusX > 60000000D || compiledRadiusZ > 60000000D
+                    || compiledRadiusX < 0.001D || compiledRadiusZ < 0.001D) {
+                throw new IslandConfigException(path + ": compiled radii must be finite and between 0.001 and 60000000");
+            }
 
             if (radiusX <= 0.0D || radiusZ <= 0.0D) {
                 throw new IslandConfigException(path + " must define either radius or both radius_x and radius_z");
             }
 
-            int count = type == IslandEntryType.ARCHIPELAGO ? optionalPositiveInt(entry, path, DEFAULT_ARCHIPELAGO_COUNT, "count") : 0;
+            int count = type == IslandEntryType.ARCHIPELAGO ? optionalRangeInt(entry, path, DEFAULT_ARCHIPELAGO_COUNT, 1, 4096, "count") : 0;
             double clusterRadius = Math.max(compiledRadiusX, compiledRadiusZ);
             double minRadius = type == IslandEntryType.ARCHIPELAGO
                     ? optionalPositiveDouble(entry, path, clusterRadius * 0.08D, "min_radius")
@@ -265,17 +310,21 @@ public final class IslandConfigLoader {
                 throw new IslandConfigException(path + ".min_shape_power must be <= max_shape_power");
             }
 
+            IslandOutline outline=entry.has("outline")?IslandOutline.parse(entry.get("outline")):null;
+            if(outline!=null){paintedTiles+=outline.mask().tileCount();if(paintedTiles>PaintedMap.MAX_TILES)throw new IslandConfigException("Combined painted map and island outlines exceed 4096 tiles");}
+            IslandTemperature entryTemp = parseTemperature(optionalString(entry, firstPresent(entry, "temperature", "climate"), "standard", path), path);
+            if(type==IslandEntryType.OCEAN&&entryTemp.special())throw new IslandConfigException(path+".temperature for ocean objects must be standard, natural, temperate, cold or warm");
             parsedEntries.add(new IslandEntry(
                     type,
                     name,
                     optionalBoolean(entry, "overlap", false, path),
                     parseBiomeSelectors(optionalArray(entry, "exclude_biomes", path), path + ".exclude_biomes"),
-                    parseTemperature(optionalString(entry, firstPresent(entry, "temperature", "climate"), "standard", path), path),
+                    entryTemp,
                     optionalRangeInt(entry, path, DEFAULT_BIOME_PATCH_SIZE, MIN_BIOME_PATCH_SIZE, MAX_BIOME_PATCH_SIZE, "biome_patch_size"),
                     new IslandNoise(
                             amplitudes,
                             noise == null ? name : optionalString(noise, "seed", name, path + ".noise"),
-                            noise == null ? DEFAULT_FIRST_OCTAVE : optionalInt(noise, "first_octave", DEFAULT_FIRST_OCTAVE, path + ".noise"),
+                            noise == null ? DEFAULT_FIRST_OCTAVE : optionalRangeInt(noise, path + ".noise", DEFAULT_FIRST_OCTAVE, -20, 20, "first_octave"),
                             noise == null ? DEFAULT_NOISE_SCALE : optionalPositiveDouble(noise, path + ".noise", DEFAULT_NOISE_SCALE, "scale")
                     ),
                     compiledRadiusX,
@@ -295,11 +344,83 @@ public final class IslandConfigLoader {
                     minStretch,
                     maxStretch,
                     minShapePower,
-                    maxShapePower
+                    maxShapePower,
+                    outline,
+                    parseCoast(entry,path,type),
+                    carveLand
             ));
         }
 
-        return new IslandConfig(enabled, outerOcean, parsedEntries);
+        for (IslandEntry entry : parsedEntries) {
+            if(entry.outline()!=null && ((entry.type()!=IslandEntryType.ISLAND && entry.type()!=IslandEntryType.OCEAN) || entry.overlap()))
+                throw new IslandConfigException("Outlines require type island or ocean and overlap false");
+            double amplitudeSum = entry.noise().amplitudes().stream().mapToDouble(Double::doubleValue).sum();
+            if (!Double.isFinite(amplitudeSum) || entry.noise().amplitudes().size() > 16
+                    || entry.noise().scale() > 1024 || entry.multiplier() > 100 || entry.edgeWidth() > 10
+                    || entry.noise().firstOctave() + entry.noise().amplitudes().size() - 1 > 12
+                    || Math.abs(entry.centerX()) > 30000000 || Math.abs(entry.centerZ()) > 30000000
+                    || Math.abs(entry.rotationDegrees()) > 360000
+                    || entry.maxRadius() * Math.max(1, entry.maxStretch()) > 60000000
+                    || entry.maxStretch() > 100 || entry.spacing() > 1000
+                    || (entry.type() == IslandEntryType.ARCHIPELAGO && entry.minRadius() * Math.min(1, entry.minStretch()) < 0.001)) {
+                throw new IslandConfigException("Noise amplitudes/scale or shape parameters exceed supported limits");
+            }
+        }
+        return new IslandConfig(enabled, outerOcean, parsedEntries, paintedMap,displayName,oceanTemperature,parseTemperature(optionalString(object,"temperature","standard","root"),"root"),paintedOcean);
+    }
+
+    public static JsonObject toJson(IslandConfig config) {
+        JsonObject root = new JsonObject();
+        if(!config.name().isEmpty())root.addProperty("name",config.name());
+        root.addProperty("enabled", config.enabled());
+        root.addProperty("outer_ocean", config.outerOcean());
+        if(config.temperature()!=IslandTemperature.STANDARD)root.addProperty("temperature",config.temperature().id());
+        if (config.oceanTemperature() != null) root.addProperty("ocean_temperature", config.oceanTemperature().name().toLowerCase(java.util.Locale.ROOT));
+        JsonArray entries = new JsonArray();
+        for (IslandEntry entry : config.entries()) {
+            JsonObject value = new JsonObject();
+            value.addProperty("type", entry.outline()!=null?(entry.type()==IslandEntryType.OCEAN?"outlined_ocean":"outlined_island"):entry.type().name().toLowerCase(java.util.Locale.ROOT));
+            value.addProperty("name", entry.name());
+            value.addProperty("overlap", entry.overlap());
+            if(entry.type()==IslandEntryType.OCEAN)value.addProperty("carve_land",entry.carveLand());
+            value.addProperty("x", entry.centerX()); value.addProperty("z", entry.centerZ());
+            value.addProperty("radius_x", entry.xDivisor()); value.addProperty("radius_z", entry.zDivisor());
+            value.addProperty("rotation", entry.rotationDegrees()); value.addProperty("shape_power", entry.shapePower());
+            value.addProperty("multiplier", entry.multiplier()); value.addProperty("roughness", entry.noiseStrength());
+            value.addProperty("shore_width", entry.edgeWidth());
+            value.addProperty("temperature", entry.temperature().id());
+            value.addProperty("biome_patch_size", entry.biomePatchSize());
+            if(entry.outline()!=null)value.add("outline",entry.outline().toJson());
+            if(entry.coast()!=null) {
+                var coast=new JsonObject();coast.addProperty("beach_width_blocks",entry.coast().beachWidthBlocks());
+                coast.addProperty("shallow_ocean_width_blocks",entry.coast().shallowOceanWidthBlocks());value.add("coast",coast);
+            }
+            value.add("exclude_biomes", GSON.toJsonTree(entry.excludedBiomes()));
+            JsonObject noise = new JsonObject(); noise.addProperty("seed", entry.noise().seed());
+            noise.addProperty("first_octave", entry.noise().firstOctave()); noise.addProperty("scale", entry.noise().scale());
+            noise.add("amplitudes", GSON.toJsonTree(entry.noise().amplitudes())); value.add("noise", noise);
+            if (entry.type() == IslandEntryType.ARCHIPELAGO) {
+                value.addProperty("count", entry.count()); value.addProperty("min_radius", entry.minRadius());
+                value.addProperty("max_radius", entry.maxRadius()); value.addProperty("spread", entry.spread());
+                value.addProperty("spacing", entry.spacing()); value.addProperty("min_stretch", entry.minStretch());
+                value.addProperty("max_stretch", entry.maxStretch()); value.addProperty("min_shape_power", entry.minShapePower());
+                value.addProperty("max_shape_power", entry.maxShapePower());
+            }
+            entries.add(value);
+        }
+        root.add("entries", entries);
+        if(config.paintedMap()!=null)root.add("painted_map",config.paintedMap().toJson());
+        if(config.paintedOcean()!=null)root.add("painted_ocean",config.paintedOcean().toJson());
+        return root;
+    }
+
+    private static CoastProfile parseCoast(JsonObject entry,String path,IslandEntryType type)throws IslandConfigException {
+        if(!entry.has("coast"))return null;
+        if(type==IslandEntryType.OCEAN)throw new IslandConfigException(path+".coast is only supported on land objects");
+        var coast=requireObject(entry.get("coast"),path+".coast");
+        if(!coast.has("beach_width_blocks")||!coast.has("shallow_ocean_width_blocks"))throw new IslandConfigException(path+".coast requires both widths");
+        return new CoastProfile(optionalRangeInt(coast,path+".coast",16,0,4096,"beach_width_blocks"),
+                optionalRangeInt(coast,path+".coast",128,0,4096,"shallow_ocean_width_blocks"));
     }
 
     private static List<String> parseBiomeSelectors(JsonArray array, String path) throws IslandConfigException {
@@ -329,20 +450,7 @@ public final class IslandConfigLoader {
     }
 
     private static void validatePresetName(String value, String path) throws IslandConfigException {
-        if (value == null || value.isBlank()) {
-            throw new IslandConfigException(path + " must not be empty");
-        }
-        for (int index = 0; index < value.length(); index++) {
-            char character = value.charAt(index);
-            boolean valid = character >= 'a' && character <= 'z'
-                    || character >= '0' && character <= '9'
-                    || character == '_'
-                    || character == '-'
-                    || character == '.';
-            if (!valid) {
-                throw new IslandConfigException(path + " may only contain lowercase letters, digits, '_', '-' and '.'");
-            }
-        }
+        if(!isSafePresetName(value))throw new IslandConfigException(path+" must be a safe preset filename without path separators");
     }
 
     private static boolean isValidBiomeId(String id) {
@@ -373,22 +481,17 @@ public final class IslandConfigLoader {
     }
 
     private static IslandEntryType parseEntryType(String value, String path) throws IslandConfigException {
-        return switch (value.toLowerCase()) {
-            case "island" -> IslandEntryType.ISLAND;
-            case "ocean" -> IslandEntryType.OCEAN;
+        return switch (value.toLowerCase(java.util.Locale.ROOT)) {
+            case "island", "outlined_island" -> IslandEntryType.ISLAND;
+            case "ocean", "outlined_ocean" -> IslandEntryType.OCEAN;
             case "archipelago" -> IslandEntryType.ARCHIPELAGO;
-            default -> throw new IslandConfigException(path + ".type must be one of island, ocean, archipelago");
+            default -> throw new IslandConfigException(path + ".type must be one of island, outlined_island, ocean, outlined_ocean, archipelago");
         };
     }
 
     private static IslandTemperature parseTemperature(String value, String path) throws IslandConfigException {
-        return switch (value.toLowerCase()) {
-            case "standard", "standart", "vanilla", "auto" -> IslandTemperature.STANDARD;
-            case "cold" -> IslandTemperature.COLD;
-            case "temperate", "normal" -> IslandTemperature.TEMPERATE;
-            case "warm", "hot" -> IslandTemperature.WARM;
-            default -> throw new IslandConfigException(path + ".temperature must be one of standard, cold, temperate, warm");
-        };
+        try { return IslandTemperature.parse(value); }
+        catch(IllegalArgumentException error) { throw new IslandConfigException(path+".temperature: "+error.getMessage()); }
     }
 
     private static List<Double> parseAmplitudes(JsonArray array, int entryIndex) throws IslandConfigException {
@@ -499,6 +602,9 @@ public final class IslandConfigLoader {
         if (value != Math.rint(value)) {
             throw new IslandConfigException(path + "." + key + " must be an integer");
         }
+        if (value < Integer.MIN_VALUE || value > Integer.MAX_VALUE) {
+            throw new IslandConfigException(path + "." + key + " must fit a Java int");
+        }
         return (int) value;
     }
 
@@ -510,6 +616,9 @@ public final class IslandConfigLoader {
         double value = requireDouble(object, key, path);
         if (value != Math.rint(value)) {
             throw new IslandConfigException(path + "." + key + " must be an integer");
+        }
+        if (value < Integer.MIN_VALUE || value > Integer.MAX_VALUE) {
+            throw new IslandConfigException(path + "." + key + " must fit a Java int");
         }
         return (int) value;
     }

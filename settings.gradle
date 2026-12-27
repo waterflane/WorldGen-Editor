@@ -10,6 +10,8 @@ pluginManagement {
 rootProject.name = 'worldgen_editor'
 
 include 'common'
-include 'fabric'
-include 'forge'
 include 'neoforge'
+
+include 'preview-engine'
+
+include 'preview-launcher'
