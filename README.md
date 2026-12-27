@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="common/src/main/resources/assets/worldgen_editor/icon.png" alt="WorldGen Editor Logo" width="96" height="96">
+<img src="docs/images/banner.png" alt="WorldGen Editor" width="100%">
 
 # WorldGen Editor
 
@@ -38,13 +38,13 @@
 | :---: | :---: |
 | <img src="docs/images/preview-painting-layers.png" alt="Separate Painted land and Painted ocean layers"> | <img src="docs/images/preview-assembled-objects.png" alt="Assembled outlined_island and outlined_ocean with Warm ocean climate"> |
 
-| World Type Selection (`WGE: Lagoon`) | Lagoon Aerial View in Minecraft 1.21.1 |
+| Multi-Island Climates & Height (`Y`) Readout | Modded Biomes Preview (Biomes O' Plenty) |
 | :---: | :---: |
-| <img src="docs/images/ingame-world-types.png" alt="WGE: Lagoon selected on Create New World screen"> | <img src="docs/images/ingame-lagoon-overview.png" alt="Full Lagoon island aerial view generated in Minecraft 1.21.1"> |
+| <img src="docs/images/preview-climate-slices.png" alt="Multi-island preset with climates, Central Strait, Western Archipelago, and Y height readout"> | <img src="docs/images/preview-modded-biomes.png" alt="Modded Biomes O' Plenty Fungal Jungle island preview with custom coast and Y 65 tooltip"> |
 
-| Small Island Aerial View in Minecraft 1.21.1 | Lagoon Channel & Bay in Minecraft 1.21.1 |
+| Lagoon Aerial View in Minecraft 1.21.1 | Small Island Aerial View in Minecraft 1.21.1 |
 | :---: | :---: |
-| <img src="docs/images/ingame-island-coast.png" alt="Full Small Island aerial view generated in Minecraft 1.21.1"> | <img src="docs/images/ingame-lagoon-bay.png" alt="Lagoon channel and central bay generated in Minecraft 1.21.1"> |
+| <img src="docs/images/ingame-lagoon-overview.png" alt="Full Lagoon island aerial view generated in Minecraft 1.21.1"> | <img src="docs/images/ingame-island-coast.png" alt="Full Small Island aerial view generated in Minecraft 1.21.1"> |
 
 ## Requirements
 
@@ -66,6 +66,10 @@ See [Compatibility](docs/compatibility.md) for the full list of tested worldgen 
    - **`WGE: Small Island`** — compact starter island surrounded by deep ocean
    - **`WGE: Empty Ocean`** — blank ocean canvas
 3. Or design your own map in the [WorldGen Editor Preview](https://github.com/waterflane/WorldGen-Editor-Preview), save/export it as `.wge.json` or `.json` into `config/worldgen_editor/presets/`, and select **`WGE: <Map Name>`** in Minecraft (using the same numeric seed if you want to match the preview).
+
+<p align="center">
+  <img src="docs/images/ingame-world-types.png" alt="WGE: Lagoon selected on the Create New World screen" width="78%">
+</p>
 
 > [!NOTE]
 > Each WGE world pins its own preset snapshot in `<world>/worldgen_editor/worldgen_editor.json`. Editing files in `config/worldgen_editor/presets/` does not alter existing worlds unless you run `/worldgen_editor reload` and restart the world (new chunks only).
