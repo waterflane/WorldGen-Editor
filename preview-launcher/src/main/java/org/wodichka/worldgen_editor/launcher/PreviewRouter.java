@@ -108,12 +108,17 @@ public final class PreviewRouter implements AutoCloseable {
         if(path.equals("profiles/list"))return new Reply(200,profiles(t));
         if(path.equals("catalog")){
             String profile=query.getOrDefault("profile","vanilla");
-            if(profile.equals("vanilla"))return new Reply(200,metadata(t).getAsJsonObject("catalog"));
+            if(profile.equals("vanilla")) {
+                // Draft settings use prepared metadata; Apply must identify the running engine.
+                if(Boolean.parseBoolean(query.getOrDefault("live","false")))
+                    return forward(t,"catalog?profile=vanilla",null,true);
+                return new Reply(200,metadata(t).getAsJsonObject("catalog"));
+            }
             if(!supportsProfiles(t))throw new IllegalArgumentException("Modpack preview is not supported for Minecraft "+t.minecraft);
             String key=t.id+":"+profile;var cached=catalogs.get(key);
             Path manifest=t.root.resolve("build/preview-profiles").resolve(profile).resolve("profile.json");
             if(!profile.matches("(?:pack-[0-9a-f-]+|supported-[a-z_]+)"))throw new IllegalArgumentException("Invalid profile ID");
-            if(cached!=null&&Files.isRegularFile(manifest)){var saved=JsonParser.parseString(Files.readString(manifest)).getAsJsonObject();if(cached.get("resources").equals(saved.get("runtime_fingerprint")))return new Reply(200,cached);}
+            if(!Boolean.parseBoolean(query.getOrDefault("live","false"))&&cached!=null&&Files.isRegularFile(manifest)){var saved=JsonParser.parseString(Files.readString(manifest)).getAsJsonObject();if(cached.get("resources").equals(saved.get("runtime_fingerprint")))return new Reply(200,cached);}
             var response=forward(t,"catalog?profile="+URLEncoder.encode(profile,StandardCharsets.UTF_8),null,true);if(response.status==200)catalogs.put(key,response.body);return response;
         }
         if(path.startsWith("profiles/")){
