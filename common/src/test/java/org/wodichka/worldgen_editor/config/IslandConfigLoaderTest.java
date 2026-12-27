@@ -88,7 +88,7 @@ public final class IslandConfigLoaderTest {
     }
 
     private static void roundTripsSnapshot() throws Exception {
-        for (String name : java.util.List.of("default", "archipelago", "small_island")) {
+        for (String name : java.util.List.of("default", "lagoon", "small_island")) {
             var config = IslandConfigLoader.parse(readResource("/assets/worldgen_editor/presets/" + name + ".json"));
             assertTrue(config.equals(IslandConfigLoader.parse(IslandConfigLoader.toJson(config))), "snapshot must round trip " + name);
         }
@@ -107,17 +107,20 @@ public final class IslandConfigLoaderTest {
         WorldgenEditorConfig config = IslandConfigLoader.parseMainConfig(JsonParser.parseString("""
                 {
                   "enabled": true,
-                  "active_preset": "archipelago"
+                  "active_preset": "lagoon"
                 }"""));
 
         assertTrue(config.enabled(), "main preset config enabled should parse");
-        assertTrue("archipelago".equals(config.activePreset()), "active_preset should parse");
+        assertTrue("lagoon".equals(config.activePreset()), "active_preset should parse");
     }
 
     private static void bundledPresetsParse() throws Exception {
         assertBundledPresetParses("default");
-        assertBundledPresetParses("archipelago");
+        assertBundledPresetParses("lagoon");
         assertBundledPresetParses("small_island");
+        IslandConfig lagoon = IslandConfigLoader.parse(readResource("/assets/worldgen_editor/presets/lagoon.json"));
+        assertTrue("Lagoon".equals(lagoon.name()), "bundled lagoon preset should be named Lagoon");
+        assertTrue(IslandConfigLoaderTest.class.getResourceAsStream("/assets/worldgen_editor/presets/archipelago.json") == null, "bundled archipelago preset should be removed");
     }
 
     private static void assertBundledPresetParses(String name) throws Exception {
@@ -148,7 +151,7 @@ public final class IslandConfigLoaderTest {
                   ]
                 }"""));
 
-        IslandEntry entry = config.entries().getFirst();
+        IslandEntry entry = config.entries().get(0);
         assertTrue(config.enabled(), "top-level enabled should parse");
         assertTrue(IslandConfig.DEFAULT_OUTER_OCEAN.equals(config.outerOcean()), "outer_ocean should default to deep ocean");
         assertTrue(entry.centerX() == 100.0D, "simple x should parse");
@@ -299,7 +302,7 @@ public final class IslandConfigLoaderTest {
                   ]
                 }"""));
 
-        assertTrue(config.entries().getFirst().excludedBiomes().size() == 2, "exclude_biomes should parse ids and tags");
+        assertTrue(config.entries().get(0).excludedBiomes().size() == 2, "exclude_biomes should parse ids and tags");
     }
 
     private static void parsesTemperatureAndBiomePatchSize() throws Exception {
@@ -322,8 +325,8 @@ public final class IslandConfigLoaderTest {
                   ]
                 }"""));
 
-        assertTrue(config.entries().getFirst().temperature() == IslandTemperature.WARM, "temperature should parse");
-        assertTrue(config.entries().getFirst().biomePatchSize() == 1024, "biome_patch_size should parse");
+        assertTrue(config.entries().get(0).temperature() == IslandTemperature.WARM, "temperature should parse");
+        assertTrue(config.entries().get(0).biomePatchSize() == 1024, "biome_patch_size should parse");
         assertTrue(config.entries().get(1).temperature() == IslandTemperature.COLD, "climate alias should parse");
     }
 

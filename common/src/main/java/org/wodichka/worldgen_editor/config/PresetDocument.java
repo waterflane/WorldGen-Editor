@@ -35,11 +35,13 @@ public record PresetDocument(IslandConfig config, int generationVersion) {
         boolean outlines=body.has("entries")&&body.get("entries").isJsonArray()&&java.util.stream.StreamSupport.stream(body.getAsJsonArray("entries").spliterator(),false).anyMatch(entry->entry.isJsonObject()&&entry.getAsJsonObject().has("outline"));
         boolean coasts=body.has("entries")&&body.get("entries").isJsonArray()&&java.util.stream.StreamSupport.stream(body.getAsJsonArray("entries").spliterator(),false).anyMatch(entry->entry.isJsonObject()&&entry.getAsJsonObject().has("coast"));
         boolean climate=body.has("temperature")||body.has("entries")&&body.get("entries").isJsonArray()&&java.util.stream.StreamSupport.stream(body.getAsJsonArray("entries").spliterator(),false).anyMatch(e->e.isJsonObject()&&e.getAsJsonObject().has("temperature")&&e.getAsJsonObject().get("temperature").isJsonPrimitive()&&(e.getAsJsonObject().get("temperature").getAsString().contains(":")||e.getAsJsonObject().get("temperature").getAsString().equalsIgnoreCase("natural")));
-        int version=integer(project?body:root,"generation_version",project?(climate?5:coasts?4:3):root.has("config")?1:climate?5:coasts?4:body.has("painted_map")||outlines?3:2);
+        boolean oceanFeatures=body.has("painted_ocean")||body.has("entries")&&body.get("entries").isJsonArray()&&java.util.stream.StreamSupport.stream(body.getAsJsonArray("entries").spliterator(),false).anyMatch(e->e.isJsonObject()&&((e.getAsJsonObject().has("type")&&e.getAsJsonObject().get("type").isJsonPrimitive()&&e.getAsJsonObject().get("type").getAsString().equalsIgnoreCase("outlined_ocean"))||(e.getAsJsonObject().has("carve_land")&&e.getAsJsonObject().get("carve_land").isJsonPrimitive()&&!e.getAsJsonObject().get("carve_land").getAsBoolean())));
+        int version=integer(project?body:root,"generation_version",project?(climate||oceanFeatures?5:coasts?4:3):root.has("config")?1:climate||oceanFeatures?5:coasts?4:body.has("painted_map")||outlines?3:2);
         if(version<1||version>5)throw new IslandConfigException("Unsupported generation_version: "+version);
         if(body.has("painted_map")&&version<3)throw new IslandConfigException("Painted maps require generation_version 3. Select this map from the refreshed world-type list.");
         if(coasts&&version<4)throw new IslandConfigException("Custom coasts require generation_version 4");
         if(outlines&&version<3)throw new IslandConfigException("Island outlines require generation_version 3");
+        if(oceanFeatures&&version<5)throw new IslandConfigException("Painted oceans and ocean outlines require generation_version 5");
         JsonObject config=body.deepCopy();
         if(root.has("name")&&body!=root)config.add("name",root.get("name"));
         if(!config.has("enabled"))config.addProperty("enabled",true);
@@ -49,6 +51,7 @@ public record PresetDocument(IslandConfig config, int generationVersion) {
         }
         var parsed=IslandConfigLoader.parse(config);
         if(parsed.hasModernClimate()&&version<5)throw new IslandConfigException("Extended temperatures require generation_version 5");
+        if(parsed.hasOceanOutlines()&&version<5)throw new IslandConfigException("Painted oceans and ocean outlines require generation_version 5");
         return new PresetDocument(parsed,version);
     }
 

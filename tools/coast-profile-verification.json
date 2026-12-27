@@ -75,7 +75,5 @@
   "process_peak_working_set_bytes": 487563264,
   "runtime_files_bytes_excluding_jre": 60232240,
   "test_classes_excluded_from_release": true,
-  "release_sha256": "fbe809826b8e689ccc25d4d0fa0791bc3fce318fc827742a8c5c269e8954bb95",
-  "installed_profile": "NeoForge 1.21.1",
-  "previous_jar_backup": "build/test-profile-backups/20261026-150334-207/worldgen-editor-neoforge-0.4.0.jar"
+  "release_sha256": "fbe809826b8e689ccc25d4d0fa0791bc3fce318fc827742a8c5c269e8954bb95"
 }

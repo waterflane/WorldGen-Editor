@@ -15,7 +15,7 @@ public final class CoastAudit {
         if(worldPath!=null){
             Path world=Path.of(worldPath);
             var snapshot=JsonParser.parseString(Files.readString(world.resolve("worldgen_editor/worldgen_editor.json"))).getAsJsonObject();
-            var data=NbtIo.readCompressed(world.resolve("level.dat"),NbtAccounter.unlimitedHeap()).getCompound("Data");
+            var data=NbtIo.readCompressed(world.resolve("level.dat").toFile()).getCompound("Data");
             fixture=new JsonObject();fixture.addProperty("seed",Long.toString(data.getCompound("WorldGenSettings").getLong("seed")));
             fixture.add("config",snapshot.getAsJsonObject("config"));
             Files.writeString(Path.of("coast-repro.json"),new Gson().toJson(fixture));

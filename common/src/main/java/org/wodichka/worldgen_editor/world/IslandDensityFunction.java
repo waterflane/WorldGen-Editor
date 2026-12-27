@@ -11,7 +11,7 @@ import net.minecraft.world.level.levelgen.DensityFunction;
 import org.wodichka.worldgen_editor.Worldgen_editor;
 
 public final class IslandDensityFunction implements DensityFunction {
-    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(Worldgen_editor.MOD_ID, "island_final_density");
+    public static final ResourceLocation ID = new ResourceLocation(Worldgen_editor.MOD_ID, "island_final_density");
     public static final MapCodec<IslandDensityFunction> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             DensityFunction.HOLDER_HELPER_CODEC.fieldOf("argument").forGetter(IslandDensityFunction::delegate),
             Codec.INT.optionalFieldOf("sea_level", 63).forGetter(IslandDensityFunction::seaLevel)
@@ -46,7 +46,7 @@ public final class IslandDensityFunction implements DensityFunction {
         }
 
         registered = true;
-        Registry.register(BuiltInRegistries.DENSITY_FUNCTION_TYPE, ID, MAP_CODEC);
+        Registry.register(BuiltInRegistries.DENSITY_FUNCTION_TYPE, ID, MAP_CODEC.codec());
     }
 
     @Override

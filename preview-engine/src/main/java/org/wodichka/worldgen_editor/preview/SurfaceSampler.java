@@ -17,8 +17,8 @@ final class SurfaceSampler extends NoiseChunk {
     private final boolean upperBand;
     private final Map<Long,Integer> surfaceLevels=new HashMap<>();
     private static final DensityFunctions.BeardifierOrMarker EMPTY_BEARDIFIER =
-            (DensityFunctions.BeardifierOrMarker) DensityFunctions.BeardifierOrMarker.CODEC.codec().codec()
-                    .parse(com.mojang.serialization.JsonOps.INSTANCE,new com.google.gson.JsonObject()).getOrThrow();
+            (DensityFunctions.BeardifierOrMarker) DensityFunctions.BeardifierOrMarker.CODEC.codec()
+                    .parse(com.mojang.serialization.JsonOps.INSTANCE,new com.google.gson.JsonObject()).getOrThrow(false, message -> { throw new IllegalArgumentException(message); });
     private SurfaceSampler(RandomState random,int x,int z,NoiseGeneratorSettings settings) {
         this(random,x,z,settings,settings.noiseSettings());
     }

@@ -14,8 +14,8 @@ public final class PresetCatalogTest {
             """;
         Files.writeString(file,project);
         var catalog=new PresetCatalog(dir);var entries=catalog.scan();
-        check(entries.size()==1&&entries.getFirst().name().equals("Hidden Coast"),"display name must come from JSON");
-        check(entries.getFirst().generationVersion()==3,"project must select painted generation automatically");
+        check(entries.size()==1&&entries.get(0).name().equals("Hidden Coast"),"display name must come from JSON");
+        check(entries.get(0).generationVersion()==3,"project must select painted generation automatically");
         check(IslandConfigLoader.load(file).name().equals("Hidden Coast"),"project file cannot be loaded as a preset");
         check(IslandConfigLoader.toJson(IslandConfigLoader.load(file)).get("name").getAsString().equals("Hidden Coast"),"snapshot lost preset name");
         Files.writeString(dir.resolve("other.json"),"{\"name\":\"Another Map\",\"entries\":[]}");

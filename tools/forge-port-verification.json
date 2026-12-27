@@ -1,0 +1,78 @@
+{
+  "minecraft": "1.20.1",
+  "loader": "forge",
+  "loader_version": "47.4.20",
+  "mod_version": "0.4.0",
+  "release_jar": true,
+  "cases": [
+    {
+      "fixture": null,
+      "seed": "2",
+      "generation_version": 5,
+      "minecraft": "1.20.1",
+      "forge": "47.4.20",
+      "java": 17,
+      "release_jar": true,
+      "world_created": true,
+      "world_reopened": true,
+      "pinned_config_preserved": true,
+      "parity": {
+        "minecraft": "1.20.1",
+        "generation_version": 5,
+        "seed": "2",
+        "release_jar": true,
+        "biome_samples": 160,
+        "base_height_samples": 40,
+        "category_samples": 80,
+        "finished_chunks": 15,
+        "mismatches": 0
+      }
+    },
+    {
+      "fixture": "common/src/test/resources/natural-coast-repro.json",
+      "seed": "3",
+      "generation_version": 5,
+      "minecraft": "1.20.1",
+      "forge": "47.4.20",
+      "java": 17,
+      "release_jar": true,
+      "world_created": true,
+      "world_reopened": true,
+      "pinned_config_preserved": true,
+      "parity": {
+        "minecraft": "1.20.1",
+        "generation_version": 5,
+        "seed": "3",
+        "release_jar": true,
+        "biome_samples": 160,
+        "base_height_samples": 40,
+        "category_samples": 80,
+        "finished_chunks": 15,
+        "mismatches": 0
+      }
+    },
+    {
+      "fixture": "common/src/test/resources/painted-islands.json",
+      "seed": "2",
+      "generation_version": 5,
+      "minecraft": "1.20.1",
+      "forge": "47.4.20",
+      "java": 17,
+      "release_jar": true,
+      "world_created": true,
+      "world_reopened": true,
+      "pinned_config_preserved": true,
+      "parity": {
+        "minecraft": "1.20.1",
+        "generation_version": 5,
+        "seed": "2",
+        "release_jar": true,
+        "biome_samples": 160,
+        "base_height_samples": 40,
+        "category_samples": 80,
+        "finished_chunks": 15,
+        "mismatches": 0
+      }
+    }
+  ]
+}

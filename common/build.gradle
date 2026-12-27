@@ -42,3 +42,5 @@ tasks.register('runCoastTests', JavaExec) {
     mainClass = 'org.wodichka.worldgen_editor.config.CoastProfileTest'
 }
 check.dependsOn runCoastTests
+
+tasks.withType(JavaExec).configureEach { javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(17) } }

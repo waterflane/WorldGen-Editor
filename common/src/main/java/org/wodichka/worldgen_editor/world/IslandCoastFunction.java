@@ -9,7 +9,7 @@ import net.minecraft.world.level.levelgen.DensityFunction;
 
 /** Version 3 ocean ceiling: retains the original caves/density below the coastal envelope. */
 public final class IslandCoastFunction implements DensityFunction {
-    public static final ResourceLocation ID=ResourceLocation.fromNamespaceAndPath("worldgen_editor","island_coast");
+    public static final ResourceLocation ID=new ResourceLocation("worldgen_editor","island_coast");
     public static final MapCodec<IslandCoastFunction> MAP_CODEC=RecordCodecBuilder.mapCodec(i->i.group(
         DensityFunction.HOLDER_HELPER_CODEC.fieldOf("argument").forGetter(f->f.delegate),
         Codec.INT.fieldOf("sea_level").forGetter(f->f.seaLevel)).apply(i,IslandCoastFunction::new));

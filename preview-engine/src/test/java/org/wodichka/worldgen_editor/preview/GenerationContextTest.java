@@ -12,6 +12,7 @@ public final class GenerationContextTest {
         ClimateSelectionTest.run(biomes);
         ClimateSelectionTest.nativeIsolation();
         ProfileImportTest.run();
+        NoiseCompositionTest.run();
         ResourceFingerprintTest.run();
         OutlineContextTest.run(biomes);
         CoastTransitionTest.run(biomes);
@@ -85,7 +86,8 @@ public final class GenerationContextTest {
             expectedHeights[i]=first.generator().getBaseHeight(x,z,net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG,accessor,first.random())-1;
             expectedBiomes[i]=first.biomeId(x,expectedHeights[i],z);
         }
-        try(var pool=java.util.concurrent.Executors.newFixedThreadPool(6)){
+        var pool=java.util.concurrent.Executors.newFixedThreadPool(6);
+        try{
             var jobs=new java.util.ArrayList<java.util.concurrent.Future<?>>();
             for(int i=0;i<256;i++){final int index=i%64;jobs.add(pool.submit(()->{
                 int x=-384+(index%8)*128,z=-384+(index/8)*128,y=parallelWorld.surfaceY(x,z,32);
@@ -93,16 +95,17 @@ public final class GenerationContextTest {
                 check(parallelWorld.biomeId(x,y,z).equals(expectedBiomes[index]),"parallel biome cache changed the result");
             }));}
             for(var job:jobs)job.get();
-        }
+        }finally{pool.shutdownNow();}
         var disabled=input.deepCopy();disabled.addProperty("enabled",false);var vanilla=new PreviewWorld(disabled,0,2);
         int surfaceChecks=0;
-        for(String preset:new String[]{"default","archipelago","small_island"}){
+        for(String preset:new String[]{"default","lagoon","small_island"}){
             JsonElement layout;
             try(var stream=GenerationContextTest.class.getResourceAsStream("/assets/worldgen_editor/presets/"+preset+".json")){
                 layout=JsonParser.parseReader(new java.io.InputStreamReader(stream,java.nio.charset.StandardCharsets.UTF_8));
             }
+            int version="lagoon".equals(preset)?5:2;
             for(long seed:new long[]{0,12345,Long.MIN_VALUE}){
-                var candidate=new PreviewWorld(layout,seed,2);
+                var candidate=new PreviewWorld(layout,seed,version);
                 for(int i=0;i<64;i++){
                     int x=-1791+(i%8)*511,z=-1789+(i/8)*509;
                     int expected=candidate.generator().getBaseHeight(x,z,net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG,accessor,candidate.random())-1;
@@ -147,10 +150,15 @@ public final class GenerationContextTest {
                 entry.addProperty("name","oracle");entry.addProperty("x",0);entry.addProperty("z",0);entry.addProperty("radius",100);
                 entry.addProperty("temperature",row.get("temperature").getAsString());var entries=new JsonArray();entries.add(entry);raw.add("entries",entries);
                 long seed=Long.parseLong(row.get("seed").getAsString());var snapshot=new GenerationContext(seed,IslandConfigLoader.parse(raw),1,biomes);
-                var info=snapshot.mask().sampleInfo(0,0).landSource();var delegate=biomes.getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME,net.minecraft.resources.ResourceLocation.withDefaultNamespace(row.get("delegate").getAsString())));
+                var info=snapshot.mask().sampleInfo(0,0).landSource();var delegate=biomes.getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME,new net.minecraft.resources.ResourceLocation(row.get("delegate").getAsString())));
                 int x=row.get("x").getAsInt(),z=row.get("z").getAsInt();double mask=row.get("mask").getAsDouble();
                 var land=snapshot.biomeRules().landBiome(mask,info,delegate,x,z);var sea=snapshot.biomeRules().oceanBiome(mask,info,delegate,x,z);
-                check(land.unwrapKey().orElseThrow().location().toString().equals(row.get("land").getAsString()),"legacy land biome changed");
+                String expectedLand = row.get("land").getAsString();
+                // Explicit temperature now normalizes rivers in generation 1 as well.
+                String temperature = row.get("temperature").getAsString();
+                if (!temperature.equals("standard") && (delegate.is(Biomes.RIVER) || delegate.is(Biomes.FROZEN_RIVER)))
+                    expectedLand = temperature.equals("cold") ? "minecraft:frozen_river" : "minecraft:river";
+                check(land.unwrapKey().orElseThrow().location().toString().equals(expectedLand),"legacy land biome changed: " + row + " actual=" + land);
                 // The approved ocean fix applies to old versions too. Keep historical fixtures intact:
                 // only unconfigured oceans intentionally stop inheriting the delegate's climate.
                 String expectedOcean=row.get("temperature").getAsString().equals("standard")

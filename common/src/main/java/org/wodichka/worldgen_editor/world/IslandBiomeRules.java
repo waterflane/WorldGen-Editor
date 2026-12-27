@@ -132,12 +132,15 @@ public final class IslandBiomeRules {
 
     /** Explicit metric coast bands are independent of the delegate's ocean temperature. */
     public Holder<Biome> customCoastBiome(CoastField.Sample coast,Holder<Biome> delegate,int x,int z) {
-        return customCoastBiome(coast,delegate,x,z,null);
+        return customCoastBiome(coast,delegate,x,z,null,null);
     }
     public Holder<Biome> customCoastBiome(CoastField.Sample coast,Holder<Biome> delegate,int x,int z,IslandMask.SourceInfo climateSource) {
+        return customCoastBiome(coast,delegate,x,z,climateSource,null);
+    }
+    public Holder<Biome> customCoastBiome(CoastField.Sample coast,Holder<Biome> delegate,int x,int z,IslandMask.SourceInfo climateSource,IslandMask.SourceInfo oceanSource) {
         double distance=coast.distance();var source=climateSource!=null?climateSource:coast.source();
         if(distance<0) {
-            if(-distance>coast.profile().shallowOceanWidthBlocks())return outerOceanBiome();
+            if(-distance>coast.profile().shallowOceanWidthBlocks())return oceanSource!=null?oceanObjectBiome(oceanSource,delegate,x,z):outerOceanBiome();
             ClimateBand climate=config.oceanTemperature()==null?configuredClimateBand(source):climateBand(config.oceanTemperature());
             if(climate==null)climate=ClimateBand.TEMPERATE;
             var candidates=switch(climate){
@@ -160,12 +163,16 @@ public final class IslandBiomeRules {
     /** Uses pre-cave depth, never a chunk heightmap or recursively generated surface. */
     public Holder<Biome> naturalCoastBiome(CoastField.Sample coast,Holder<Biome> delegate,int x,int z,
                                           IslandMask.SourceInfo climateSource,double surface,int seaLevel) {
+        return naturalCoastBiome(coast,delegate,x,z,climateSource,null,surface,seaLevel);
+    }
+    public Holder<Biome> naturalCoastBiome(CoastField.Sample coast,Holder<Biome> delegate,int x,int z,
+                                          IslandMask.SourceInfo climateSource,IslandMask.SourceInfo oceanSource,double surface,int seaLevel) {
         if(isUnderground(delegate)||isRiver(delegate))return null;
         double d=coast.distance();var source=climateSource!=null?climateSource:coast.source();
         // A natural coast can deviate slightly from the drawn boundary. Keep narrow water bodies open.
         if((d<0&&surface<seaLevel+2)||(d>=0&&d<16&&surface<seaLevel-2)){
             var water=new CoastField.Sample(-Math.max(1e-9,Math.abs(d)),coast.source(),coast.variation());
-            return customCoastBiome(water,delegate,x,z,source);
+            return customCoastBiome(water,delegate,x,z,source,oceanSource);
         }
         double width=coast.profile().beachWidthBlocks()*(1+.15*coast.variation());
         if(width>0&&d>=-8&&d<=width&&surface>=seaLevel-2&&surface<=seaLevel+12){
@@ -185,6 +192,49 @@ public final class IslandBiomeRules {
     }
 
     public boolean isBeach(Holder<Biome> biome){return biome!=null&&(biome.is(Biomes.BEACH)||biome.is(Biomes.SNOWY_BEACH));}
+
+    public Holder<Biome> oceanObjectBiome(IslandMask.SourceInfo oceanSource, Holder<Biome> delegate, int blockX, int blockZ) {
+        IslandTemperature temperature = oceanSource.temperature();
+        if (temperature == null || temperature == IslandTemperature.STANDARD) {
+            if (config.oceanTemperature() == null) {
+                if (outerOceanBiome != null && !isExcluded(outerOceanBiome, oceanSource)) {
+                    return outerOceanBiome;
+                }
+                return firstNonNull(deepOceanBiome, oceanBiome);
+            }
+            temperature = config.oceanTemperature();
+        }
+        if (temperature == IslandTemperature.NATURAL) {
+            if (delegate != null && isOceanBiome(delegate) && !isExcluded(delegate, oceanSource)) {
+                return delegate;
+            }
+            float baseTemp = delegate != null ? delegate.value().getBaseTemperature() : 0.5F;
+            List<Holder<Biome>> naturalCandidates = baseTemp < 0.15F
+                    ? nonNullBiomes(deepFrozenOceanBiome, frozenOceanBiome, deepColdOceanBiome, coldOceanBiome)
+                    : baseTemp < 0.45F
+                    ? nonNullBiomes(deepColdOceanBiome, coldOceanBiome, deepOceanBiome, oceanBiome)
+                    : baseTemp < 0.75F
+                    ? nonNullBiomes(deepOceanBiome, oceanBiome)
+                    : baseTemp < 0.95F
+                    ? nonNullBiomes(deepLukewarmOceanBiome, lukewarmOceanBiome, deepOceanBiome)
+                    : nonNullBiomes(warmOceanBiome, lukewarmOceanBiome, deepLukewarmOceanBiome);
+            return firstAllowed(naturalCandidates, oceanSource, firstNonNull(deepOceanBiome, oceanBiome));
+        }
+        ClimateBand climate = climateBand(temperature);
+        if (climate == null) climate = ClimateBand.TEMPERATE;
+        List<Holder<Biome>> candidates = switch (climate) {
+            case COLD -> nonNullBiomes(deepFrozenOceanBiome, deepColdOceanBiome, frozenOceanBiome, coldOceanBiome);
+            case WARM -> nonNullBiomes(warmOceanBiome, lukewarmOceanBiome, deepLukewarmOceanBiome);
+            case TEMPERATE -> nonNullBiomes(deepOceanBiome, oceanBiome);
+        };
+        if (climate == ClimateBand.COLD || climate == ClimateBand.WARM) {
+            Holder<Biome> picked = pickAllowed(candidates, oceanSource, blockX, blockZ);
+            if (picked != null) return picked;
+            warnAllExcluded(oceanSource);
+            return firstNonNull(deepOceanBiome, oceanBiome);
+        }
+        return firstAllowed(candidates, oceanSource, firstNonNull(deepOceanBiome, oceanBiome));
+    }
 
     public Holder<Biome> outerOceanBiome() {
         return firstNonNull(outerOceanBiome, deepOceanBiome, oceanBiome);
@@ -261,10 +311,14 @@ public final class IslandBiomeRules {
         }
 
         ClimateBand configured = configuredClimateBand(source);
-        if (generationVersion >= 2 && isRiver(delegate) && !isExcluded(delegate, source)) {
+        if ((generationVersion >= 2 || configured != null) && isRiver(delegate) && !isExcluded(delegate, source)) {
             Holder<Biome> river = delegate;
             if (delegate.is(Biomes.RIVER) || delegate.is(Biomes.FROZEN_RIVER)) {
                 river = configured == null ? delegate : configured == ClimateBand.COLD ? frozenRiverBiome : riverBiome;
+            }
+            if (configured != null && !delegate.is(Biomes.RIVER) && !delegate.is(Biomes.FROZEN_RIVER)) {
+                if (configured != ClimateBand.COLD && isColdBiome(delegate)) river = riverBiome;
+                else if (configured == ClimateBand.COLD && isWarmBiome(delegate)) river = frozenRiverBiome;
             }
             if (!isExcluded(river, source)) return river;
         }
@@ -310,7 +364,8 @@ public final class IslandBiomeRules {
         var candidates=source.possibleBiomes();
         if(generationVersion<5)return;
         delegateCandidates=java.util.Set.copyOf(candidates);catalog=new BiomeClimateCatalog(biomeRegistry,delegateCandidates);climateCandidates.clear();nativeChoices.clear();
-        if(source instanceof net.minecraft.world.level.biome.MultiNoiseBiomeSource)try{
+        if(source instanceof ClimateParameters access)nativeClimate=access.wge$parameters();
+        else if(source instanceof net.minecraft.world.level.biome.MultiNoiseBiomeSource)try{
             var method=net.minecraft.world.level.biome.MultiNoiseBiomeSource.class.getDeclaredMethod("parameters");method.setAccessible(true);
             nativeClimate=(net.minecraft.world.level.biome.Climate.ParameterList<Holder<Biome>>)method.invoke(source);
         }catch(ReflectiveOperationException error){throw new IllegalStateException("Unsupported Minecraft climate parameter source",error);}
@@ -435,12 +490,12 @@ public final class IslandBiomeRules {
 
         for (String selector : source.excludedBiomes()) {
             if (selector.startsWith("#")) {
-                TagKey<Biome> tag = TagKey.create(Registries.BIOME, ResourceLocation.parse(selector.substring(1)));
+                TagKey<Biome> tag = TagKey.create(Registries.BIOME, new ResourceLocation(selector.substring(1)));
                 if (biome.is(tag)) {
                     return true;
                 }
             } else {
-                ResourceKey<Biome> key = ResourceKey.create(Registries.BIOME, ResourceLocation.parse(selector));
+                ResourceKey<Biome> key = ResourceKey.create(Registries.BIOME, new ResourceLocation(selector));
                 if (biome.is(key)) {
                     return true;
                 }
@@ -503,7 +558,7 @@ public final class IslandBiomeRules {
         String configured = config.outerOcean();
         Holder<Biome> resolved = null;
         try {
-            ResourceKey<Biome> key = ResourceKey.create(Registries.BIOME, ResourceLocation.parse(configured));
+            ResourceKey<Biome> key = ResourceKey.create(Registries.BIOME, new ResourceLocation(configured));
             resolved = registry.getHolder(key).orElse(null);
         } catch (IllegalArgumentException exception) {
             LOGGER.warn("Invalid outer_ocean '{}'; using minecraft:deep_ocean", configured);
@@ -523,6 +578,7 @@ public final class IslandBiomeRules {
     }
 
     private boolean matchesLandClimate(Holder<Biome> biome, ClimateBand climate) {
+        if (catalog.special(biome)) return false;
         return switch (climate) {
             case COLD -> isColdBiome(biome);
             case WARM -> isWarmBiome(biome) && !isColdBiome(biome);
@@ -594,7 +650,7 @@ public final class IslandBiomeRules {
     }
 
     private TagKey<Biome> tag(String id) {
-        return TagKey.create(Registries.BIOME, ResourceLocation.parse(id));
+        return TagKey.create(Registries.BIOME, new ResourceLocation(id));
     }
 
     @SafeVarargs

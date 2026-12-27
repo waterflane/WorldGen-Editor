@@ -23,6 +23,24 @@ public final class IslandOutlineTest {
                     }
                 }
             }
+            var oceanConfigJson = JsonParser.parseString("{\"enabled\":true,\"entries\":[{\"type\":\"outlined_ocean\",\"name\":\"Painted Ocean 1\",\"x\":0,\"z\":0,\"radius_x\":16,\"radius_z\":16,\"rotation\":0,\"temperature\":\"warm\",\"carve_land\":false,\"roughness\":0,\"shore_width\":0.001,\"outline\":{\"radius_x\":16,\"radius_z\":16,\"mask\":{\"version\":1,\"step\":4,\"size\":64,\"tiles\":[{\"x\":0,\"z\":0,\"runs\":[1,65535,65535,4095,0,0]}]}}}],\"painted_ocean\":{\"version\":1,\"step\":4,\"size\":64,\"tiles\":[{\"x\":1,\"z\":1,\"runs\":[1,65535,65535,4095,0,0]}]}}").getAsJsonObject();
+            var oceanConfig = IslandConfigLoader.parse(oceanConfigJson);
+            if (!IslandConfigLoader.parse(IslandConfigLoader.toJson(oceanConfig)).equals(oceanConfig)) throw new AssertionError("Ocean outline serialization lost data");
+            if (PresetDocument.parse(IslandConfigLoader.toJson(oceanConfig)).generationVersion() != 5) throw new AssertionError("Ocean outline did not select version 5");
+            var oldVersion = IslandConfigLoader.toJson(oceanConfig); oldVersion.addProperty("generation_version", 4);
+            try { PresetDocument.parse(oldVersion); throw new AssertionError("v4 accepted ocean outline"); } catch (IslandConfigException expected) {}
+            var badCarve = JsonParser.parseString("{\"enabled\":true,\"entries\":[{\"type\":\"island\",\"name\":\"Bad\",\"x\":0,\"z\":0,\"radius\":50,\"carve_land\":false}]}").getAsJsonObject();
+            try { IslandConfigLoader.parse(badCarve); throw new AssertionError("Land entry accepted carve_land"); } catch (IslandConfigException expected) {}
+            var badOceanClimate = JsonParser.parseString("{\"enabled\":true,\"entries\":[{\"type\":\"ocean\",\"name\":\"Bad\",\"x\":0,\"z\":0,\"radius\":50,\"temperature\":\"minecraft:mushroom\"}]}").getAsJsonObject();
+            try { IslandConfigLoader.parse(badOceanClimate); throw new AssertionError("Ocean entry accepted mushroom climate"); } catch (IslandConfigException expected) {}
+            String mask128 = "{\"version\":1,\"step\":4,\"size\":64,\"tiles\":[{\"x\":-1,\"z\":-1,\"runs\":[4096,65535,65535]},{\"x\":0,\"z\":-1,\"runs\":[4096,65535,65535]},{\"x\":-1,\"z\":0,\"runs\":[4096,65535,65535]},{\"x\":0,\"z\":0,\"runs\":[4096,65535,65535]}]}";
+            String assembled = "{\"type\":\"outlined_island\",\"name\":\"Assembled\",\"x\":0,\"z\":0,\"radius_x\":256,\"radius_z\":256,\"rotation\":0,\"roughness\":0,\"shore_width\":0.001,\"outline\":{\"radius_x\":256,\"radius_z\":256,\"mask\":" + mask128 + "}}";
+            if (new org.wodichka.worldgen_editor.world.IslandMask(IslandConfigLoader.parse(JsonParser.parseString("{\"enabled\":true,\"entries\":[" + assembled + "],\"painted_ocean\":" + mask128 + "}")), 1L).sample(0, 0) != 0.0D)
+                throw new AssertionError("painted_ocean must carve assembled outlined_island");
+            if (new org.wodichka.worldgen_editor.world.IslandMask(IslandConfigLoader.parse(JsonParser.parseString("{\"enabled\":true,\"entries\":[" + assembled + ",{\"type\":\"ocean\",\"name\":\"Cut\",\"x\":0,\"z\":0,\"radius\":120,\"carve_land\":true}]}")), 1L).sample(0, 0) != 0.0D)
+                throw new AssertionError("parametric carving ocean must carve assembled outlined_island");
+            if (new org.wodichka.worldgen_editor.world.IslandMask(IslandConfigLoader.parse(JsonParser.parseString("{\"enabled\":true,\"entries\":[" + assembled + ",{\"type\":\"ocean\",\"name\":\"Tint\",\"x\":0,\"z\":0,\"radius\":120,\"carve_land\":false}]}")), 1L).sample(0, 0) != 1.0D)
+                throw new AssertionError("non-carving ocean must preserve assembled outlined_island");
             System.out.println("Island outline Java/JS parity and serialization passed: "+count+" samples");
         }
     }
