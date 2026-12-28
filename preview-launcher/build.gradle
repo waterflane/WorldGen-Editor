@@ -1,6 +1,13 @@
 plugins { id 'application' }
-repositories { mavenCentral() }
-dependencies { implementation 'com.google.code.gson:gson:2.10.1' }
+repositories {
+    maven { url 'https://maven.fabricmc.net/' }
+    mavenCentral()
+}
+dependencies {
+    implementation 'com.google.code.gson:gson:2.10.1'
+    implementation 'net.fabricmc:tiny-remapper:0.12.2'
+    implementation 'net.fabricmc:mapping-io:0.8.0'
+}
 application { mainClass = 'org.wodichka.worldgen_editor.launcher.PreviewRouter' }
 tasks.withType(JavaCompile).configureEach { options.release = 17 }
 tasks.register('prepareLauncher') {
@@ -11,4 +18,13 @@ tasks.register('prepareLauncher') {
         new File(output,'java.args').text='-Xmx96m\n-cp\n"'+cp+'"\n'+application.mainClass.get()+'\n'
         new File(output,'java.path').text=System.getProperty('java.home')
     }
+}
+tasks.named('jar') {
+    archiveFileName = 'preview-launcher.jar'
+}
+tasks.register('portableLauncherDist', Sync) {
+    dependsOn tasks.named('jar')
+    into layout.buildDirectory.dir('portable-libs')
+    from tasks.named('jar')
+    from configurations.runtimeClasspath
 }

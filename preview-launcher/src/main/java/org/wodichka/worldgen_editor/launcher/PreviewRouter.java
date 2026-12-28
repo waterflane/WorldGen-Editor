@@ -10,12 +10,13 @@ import java.nio.file.*;
 import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.function.BiConsumer;
 
 /** Minecraft-free loopback gateway. Each game version owns an isolated JVM and classpath. */
 public final class PreviewRouter implements AutoCloseable {
     private static final Gson JSON=new Gson();
     private static final String DEFAULT="neoforge-1.21.1";
-    private record Target(String id,String minecraft,String loader,Path java,Path args,Path root,Path metadata) {}
+    private record Target(String id,String minecraft,String loader,boolean portable,Path engineJar,Path java,Path args,Path root,Path metadata) {}
     private record Session(String target,long epoch,String backend) {}
     private record Reply(int status,JsonObject body,long epoch) { Reply(int status,JsonObject body){this(status,body,-1);} }
     private final Map<String,Target> targets=new LinkedHashMap<>();
@@ -23,21 +24,47 @@ public final class PreviewRouter implements AutoCloseable {
     private final Map<String,JsonObject> catalogs=new ConcurrentHashMap<>();
     private final HttpClient http=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build();
     private final Path site;
+    private final Path cacheRoot;
+    private final BiConsumer<String,Integer> statusListener;
     private volatile String active,desired;
     private volatile long epoch;
     private volatile int port;
+    private HttpServer httpServer;
     private Process process;
 
     public PreviewRouter(Path site,Path manifest)throws IOException {
+        this(site,manifest,null,null);
+    }
+    public PreviewRouter(Path site,Path manifest,Path cacheRoot,BiConsumer<String,Integer> statusListener)throws IOException {
         this.site=site.toAbsolutePath().normalize();
+        this.cacheRoot=cacheRoot==null?null:cacheRoot.toAbsolutePath().normalize();
+        this.statusListener=statusListener;
+        Path baseDir=manifest.toAbsolutePath().normalize().getParent();
         var input=JsonParser.parseString(Files.readString(manifest)).getAsJsonArray();
         for(var value:input){var t=value.getAsJsonObject();String id=t.get("id").getAsString();
             if(!Set.of(DEFAULT,"forge-1.20.1").contains(id)||targets.containsKey(id))throw new IOException("Invalid runtime target: "+id);
-            targets.put(id,new Target(id,t.get("minecraft").getAsString(),t.get("loader").getAsString(),Path.of(t.get("java").getAsString()),Path.of(t.get("args").getAsString()),Path.of(t.get("root").getAsString()),Path.of(t.get("metadata").getAsString())));
+            boolean portable=t.has("portable")&&t.get("portable").getAsBoolean();
+            if(portable){
+                Path engineJar=resolve(baseDir,t.get("engine_jar").getAsString());
+                Path metadata=resolve(baseDir,t.get("metadata").getAsString());
+                targets.put(id,new Target(id,t.get("minecraft").getAsString(),t.get("loader").getAsString(),true,engineJar,null,null,baseDir,metadata));
+            }else{
+                targets.put(id,new Target(id,t.get("minecraft").getAsString(),t.get("loader").getAsString(),false,null,Path.of(t.get("java").getAsString()),Path.of(t.get("args").getAsString()),Path.of(t.get("root").getAsString()),Path.of(t.get("metadata").getAsString())));
+            }
         }
     }
+    private static Path resolve(Path baseDir,String rel){
+        Path p=Path.of(rel);
+        return p.isAbsolute()?p:baseDir.resolve(p).normalize();
+    }
+    private void notifyStatus(String text,int progress){
+        if(statusListener!=null)statusListener.accept(text,progress);
+    }
     private Target target(String id){var value=targets.get(id);if(value==null)throw new IllegalArgumentException("Unknown Minecraft version: "+id);return value;}
-    private static boolean ready(Target t){return Files.isRegularFile(t.java)&&Files.isRegularFile(t.args)&&Files.isRegularFile(t.metadata);}
+    private static boolean ready(Target t){
+        if(t.portable)return Files.isRegularFile(t.engineJar)&&Files.isRegularFile(t.metadata);
+        return Files.isRegularFile(t.java)&&Files.isRegularFile(t.args)&&Files.isRegularFile(t.metadata);
+    }
     private static JsonObject metadata(Target t)throws IOException {
         if(!ready(t))throw new IllegalArgumentException("Minecraft "+t.minecraft+" runtime is not prepared; run start-preview.ps1 -Prepare");
         var value=JsonParser.parseString(Files.readString(t.metadata)).getAsJsonObject();
@@ -53,9 +80,27 @@ public final class PreviewRouter implements AutoCloseable {
         if(process!=null&&process.isAlive()&&t.id.equals(active))return;
         metadata(t);stop();if(!t.id.equals(desired))throw new CancellationException();
         try(var socket=new ServerSocket(0,0,InetAddress.getLoopbackAddress())){port=socket.getLocalPort();}
-        Path work=t.root.resolve("build/preview-router-engine");Files.createDirectories(work);
-        process=new ProcessBuilder(t.java.toString(),"-Dwge.preview.port="+port,"-Dwge.preview.modRoot="+t.root,"@"+t.args,site.toString())
-            .directory(work.toFile()).redirectErrorStream(true).redirectOutput(work.resolve("engine.log").toFile()).start();
+        Path work;
+        ProcessBuilder pb;
+        if(t.portable){
+            if(cacheRoot==null)throw new IllegalStateException("Portable cache directory is not configured");
+            notifyStatus("Preparing Minecraft "+t.minecraft+" preview engine…",-1);
+            List<Path> cp=MojangRuntimePreparer.ensurePrepared(t.id,t.minecraft,t.engineJar,cacheRoot,statusListener);
+            if(!t.id.equals(desired))throw new CancellationException();
+            Path javaBin=Path.of(System.getProperty("java.home"),"bin","java.exe");
+            if(!Files.isRegularFile(javaBin))javaBin=Path.of(System.getProperty("java.home"),"bin","javaw.exe");
+            if(!Files.isRegularFile(javaBin))javaBin=Path.of(System.getProperty("java.home"),"bin","java");
+            work=cacheRoot.resolve("work-"+t.id);Files.createDirectories(work);
+            Path argsFile=work.resolve("runtime.args");
+            String joined=String.join(File.pathSeparator,cp.stream().map(p->p.toAbsolutePath().toString().replace('\\','/')).toList());
+            Files.writeString(argsFile,"-Xmx768m\n-cp\n\""+joined+"\"\norg.wodichka.worldgen_editor.preview.PreviewServer\n",StandardCharsets.UTF_8);
+            pb=new ProcessBuilder(javaBin.toString(),"-Dwge.preview.portable=true","-Dwge.preview.port="+port,"@"+argsFile,site.toString());
+        }else{
+            work=t.root.resolve("build/preview-router-engine");Files.createDirectories(work);
+            pb=new ProcessBuilder(t.java.toString(),"-Dwge.preview.port="+port,"-Dwge.preview.modRoot="+t.root,"@"+t.args,site.toString());
+        }
+        process=pb.directory(work.toFile()).redirectErrorStream(true).redirectOutput(work.resolve("engine.log").toFile()).start();
+        notifyStatus("Starting Minecraft "+t.minecraft+" preview engine…",-1);
         long deadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(180);
         try{
             while(System.nanoTime()<deadline){
@@ -63,12 +108,14 @@ public final class PreviewRouter implements AutoCloseable {
                 if(!process.isAlive())throw new IOException("Minecraft "+t.minecraft+" runtime stopped; see "+work.resolve("engine.log"));
                 try{var reply=remote(port,"info",null);if(reply.status==200){
                     if(reply.body.get("protocol").getAsInt()!=3||!reply.body.get("minecraft").getAsString().equals(t.minecraft))throw new IllegalArgumentException("Minecraft runtime protocol/version mismatch");
-                    active=t.id;return;
+                    active=t.id;
+                    notifyStatus("Active · Minecraft "+t.minecraft+" ("+(t.loader.equals("neoforge")?"NeoForge":"Forge")+")",100);
+                    return;
                 }}catch(ConnectException|HttpTimeoutException waiting){}
                 Thread.sleep(40);
             }
             throw new IOException("Minecraft "+t.minecraft+" runtime startup timed out");
-        }catch(Exception error){stop();throw error;}
+        }catch(Exception error){notifyStatus("Error: "+error.getMessage(),0);stop();throw error;}
     }
     private synchronized void stop(){
         active=null;epoch++;
@@ -146,7 +193,7 @@ public final class PreviewRouter implements AutoCloseable {
         }
         var request=body.deepCopy();request.addProperty("session",session.backend);return forward(t,path,request,false);
     }
-    public void start(int publicPort)throws IOException {
+    public int startServer(int publicPort)throws IOException {
         var server=HttpServer.create(new InetSocketAddress("127.0.0.1",publicPort),16);server.setExecutor(Executors.newFixedThreadPool(16));
         server.createContext("/api/",exchange->{
             Reply reply;
@@ -163,12 +210,25 @@ public final class PreviewRouter implements AutoCloseable {
         server.createContext("/",exchange->{try{
             Path file=site.resolve(exchange.getRequestURI().getPath().equals("/")?"index.html":exchange.getRequestURI().getPath().substring(1)).normalize();
             if(!file.startsWith(site)||!Files.isRegularFile(file)){exchange.sendResponseHeaders(404,-1);return;}
-            String name=file.toString(),mime=name.endsWith(".js")?"text/javascript":name.endsWith(".css")?"text/css":name.endsWith(".json")?"application/json":"text/html";
-            exchange.getResponseHeaders().set("Content-Type",mime+"; charset=utf-8");exchange.getResponseHeaders().set("Cache-Control","no-cache");var bytes=Files.readAllBytes(file);exchange.sendResponseHeaders(200,bytes.length);exchange.getResponseBody().write(bytes);
+            String name=file.toString(),mime=name.endsWith(".js")?"text/javascript; charset=utf-8":name.endsWith(".css")?"text/css; charset=utf-8":name.endsWith(".json")?"application/json; charset=utf-8":name.endsWith(".png")?"image/png":name.endsWith(".ico")?"image/x-icon":"text/html; charset=utf-8";
+            exchange.getResponseHeaders().set("Content-Type",mime);exchange.getResponseHeaders().set("Cache-Control","no-cache");var bytes=Files.readAllBytes(file);exchange.sendResponseHeaders(200,bytes.length);exchange.getResponseBody().write(bytes);
         }finally{exchange.close();}});
-        Runtime.getRuntime().addShutdownHook(new Thread(()->{server.stop(0);close();}));server.start();System.out.println("WGE preview router ready: http://127.0.0.1:"+publicPort+"/");
+        this.httpServer=server;
+        server.start();
+        int bound=server.getAddress().getPort();
+        System.out.println("WGE preview router ready: http://127.0.0.1:"+bound+"/");
+        return bound;
     }
-    @Override public void close(){stop();}
+    public void start(int publicPort)throws IOException {
+        Runtime.getRuntime().addShutdownHook(new Thread(this::close));
+        startServer(publicPort);
+    }
+    @Override public void close(){
+        HttpServer s=httpServer;
+        httpServer=null;
+        if(s!=null)s.stop(0);
+        stop();
+    }
     public static void main(String[] args)throws Exception {
         try{Class.forName("net.minecraft.SharedConstants",false,PreviewRouter.class.getClassLoader());throw new IllegalStateException("Minecraft classes must not be on the router classpath");}catch(ClassNotFoundException expected){}
         new PreviewRouter(Path.of(args[0]),Path.of(args[1])).start(Integer.getInteger("wge.preview.port",8765));
