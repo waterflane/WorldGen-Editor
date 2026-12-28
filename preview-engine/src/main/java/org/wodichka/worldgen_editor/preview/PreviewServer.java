@@ -43,13 +43,15 @@ public final class PreviewServer {
         }
         RESOURCES=runtime.fingerprint();
         Path site = Path.of(args.length == 0 ? "../WorldGen Editor Preview" : args[0]).toAbsolutePath().normalize();
-        if(provider==null)profiles=new ProfileManager(site);
+        boolean portable=Boolean.getBoolean("wge.preview.portable");
+        if(provider==null&&!portable)profiles=new ProfileManager(site);
         int port = Integer.getInteger("wge.preview.port", 8765);
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1",port),16);
         server.setExecutor(Executors.newFixedThreadPool(WORKERS+4));
         server.createContext("/api/info", exchange -> handle(exchange, () -> {
             JsonObject value = new JsonObject(); value.addProperty("protocol",3);value.addProperty("minecraft","1.20.1");value.addProperty("profile_runtime_revision",3);
-            value.addProperty("generation_version",5);value.add("supported_generation_versions",JsonParser.parseString("[1,2,3,4,5]"));value.add("capabilities",JsonParser.parseString("[\"painted_map_v1\",\"climate_selections_v1\",\"climate_filter_v2\",\"ocean_temperature_v1\",\"island_outline_v1\",\"ocean_outline_v1\",\"coast_profile_v1\",\"natural_coast_v1\",\"profiles_v1\"]"));value.addProperty("resources",RESOURCES);
+            boolean portableMode=Boolean.getBoolean("wge.preview.portable");
+            value.addProperty("generation_version",5);value.add("supported_generation_versions",JsonParser.parseString("[1,2,3,4,5]"));value.add("capabilities",JsonParser.parseString(portableMode?"[\"painted_map_v1\",\"climate_selections_v1\",\"climate_filter_v2\",\"ocean_temperature_v1\",\"island_outline_v1\",\"ocean_outline_v1\",\"coast_profile_v1\",\"natural_coast_v1\"]":"[\"painted_map_v1\",\"climate_selections_v1\",\"climate_filter_v2\",\"ocean_temperature_v1\",\"island_outline_v1\",\"ocean_outline_v1\",\"coast_profile_v1\",\"natural_coast_v1\",\"profiles_v1\"]"));value.addProperty("resources",RESOURCES);
             value.addProperty("workers",WORKERS);
             value.addProperty("sampling_engine",Boolean.getBoolean("wge.preview.referenceSampler")?"reference":"column");
             value.addProperty("heap_limit_mib",Runtime.getRuntime().maxMemory()/1048576);value.addProperty("heap_used_mib",(Runtime.getRuntime().totalMemory()-Runtime.getRuntime().freeMemory())/1048576);return value;
