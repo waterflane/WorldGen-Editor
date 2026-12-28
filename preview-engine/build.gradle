@@ -78,3 +78,29 @@ tasks.register('exportPreviewMetadata',JavaExec) {
     args layout.buildDirectory.file('runtime/metadata.json').get().asFile.absolutePath, rootProject.minecraft_version, rootProject.enabled_platforms
 }
 tasks.named('preparePreview').configure { dependsOn 'exportPreviewMetadata' }
+
+tasks.register('portableEngineJar', Jar) {
+    dependsOn classes, ':common:classes'
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    archiveFileName = 'wge-preview-neoforge-1.21.1.jar'
+    destinationDirectory = layout.buildDirectory.dir('portable')
+    from(sourceSets.main.output) {
+        exclude 'net/minecraft/**', 'com/mojang/**'
+    }
+    from(project(':common').sourceSets.main.output) {
+        exclude 'net/minecraft/**', 'com/mojang/**'
+    }
+}
+
+tasks.register('exportPortableMetadata', JavaExec) {
+    dependsOn classes, ':common:classes'
+    classpath = sourceSets.main.runtimeClasspath + project(':common').sourceSets.main.output
+    mainClass = 'org.wodichka.worldgen_editor.preview.PreviewMetadata'
+    maxHeapSize = '512m'
+    systemProperty 'wge.preview.portable', 'true'
+    args layout.buildDirectory.file('portable/metadata.json').get().asFile.absolutePath, rootProject.minecraft_version, rootProject.enabled_platforms
+}
+
+tasks.register('portablePreviewBundle') {
+    dependsOn 'portableEngineJar', 'exportPortableMetadata'
+}
